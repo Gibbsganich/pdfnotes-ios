@@ -1,0 +1,75 @@
+# Notizen – iPad-App für handschriftliche PDF-Notizen
+
+Neue Notizen entstehen als Kopie einer hinterlegten PDF-Vorlage (z. B. Formular für Telefon- oder
+Besprechungsnotizen) und werden mit dem Apple Pencil ausgefüllt. Jede Änderung wird automatisch gespeichert.
+Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hochladen oder teilen.
+
+## Bedienung
+
+**Obere Leiste**
+
+| Schaltfläche | Funktion |
+|---|---|
+| Notizen | Liste aller gespeicherten Notizen – antippen zum Öffnen, nach links wischen (oder lange drücken) zum Löschen |
+| Neu | neue Notiz anlegen; bei mehreren Vorlagen erscheint eine Auswahl, ohne Vorlage ein leeres A4-Blatt |
+| Stifte | Stiftauswahl (Stift, Marker, Radierer, Farben, Rückgängig) wieder einblenden |
+| Seite | leere Seite am Ende anfügen |
+| E-Mail | PDF als Anhang an die eingestellte Adresse (ohne Apple-Mail-Konto: Auswahl einer anderen Mail-App) |
+| Nextcloud | PDF in den eingestellten Nextcloud-Ordner hochladen |
+| Teilen | PDF über AirDrop, Dateien-App usw. weitergeben |
+| Zahnrad | Einstellungen |
+
+Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
+In der Liste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde.
+
+Mit dem Finger wird geblättert und gezoomt, geschrieben wird mit dem Apple Pencil
+(umstellbar in den Einstellungen: „Mit dem Finger schreiben“).
+
+## Einstellungen
+
+- **Vorlagen:** „PDF-Vorlage hinzufügen“ übernimmt PDF-Dateien aus der Dateien-App. Der Dateiname
+  (z. B. `Telefonnotiz.pdf`) wird zum Titel der Notiz.
+- **E-Mail:** Empfänger, Betreff-Präfix, Nachrichtentext
+- **Nextcloud:** wie in der App „Diktat“ – öffentlicher Upload-Link (Freigabe „Dateiablage (nur Hochladen)“)
+  oder Benutzerkonto mit WebDAV-Ordner-Adresse und App-Passwort
+
+## Speicherung
+
+Jede Notiz liegt in einem eigenen Ordner der App:
+
+- `Document.pdf` – unveränderte Kopie der Vorlage
+- `Page-0.drawing`, `Page-1.drawing` … – Handschrift je Seite (bleibt dadurch jederzeit bearbeitbar und radierbar)
+- `Info.json` – Titel, Erstellungs- und Änderungsdatum, Versandstatus
+
+Für Versand, Upload und Teilen wird daraus ein PDF erzeugt, in dem die Handschrift fest auf den Seiten liegt.
+Dateiname: `<Vorlage>_<Datum>_<Uhrzeit>.pdf`. Ein erneuter Upload derselben Notiz überschreibt die Datei in der Nextcloud
+(sofern die Freigabe das zulässt).
+
+## App bauen
+
+Bei jeder Änderung auf `main` baut GitHub Actions die App automatisch (Workflow „App bauen“).
+Ergebnis ist eine unsignierte Datei `Notizen.ipa`.
+
+**Herunterladen:** Repository → **Actions** → oberster grüner Lauf „App bauen“ → unten unter
+**Artifacts** auf **Notizen-ipa** klicken. Es wird eine ZIP-Datei geladen, darin liegt `Notizen.ipa`.
+
+## Installation mit Sideloadly (kostenlose Apple-ID)
+
+1. iPad per USB anschließen und „Diesem Computer vertrauen“ bestätigen.
+2. Sideloadly starten, `Notizen.ipa` in das Fenster ziehen.
+3. Apple-ID eintragen und **Start** klicken, dann das Passwort eingeben.
+4. Auf dem iPad: **Einstellungen → Allgemein → VPN und Geräteverwaltung** → Apple-ID antippen → **Vertrauen**.
+5. Falls verlangt: **Einstellungen → Datenschutz & Sicherheit → Entwicklermodus** einschalten und neu starten.
+
+Mit kostenloser Apple-ID läuft die App 7 Tage; danach erneut mit Sideloadly installieren
+(App vorher **nicht** löschen, sonst gehen die Notizen verloren).
+
+## Projektstruktur
+
+- `project.yml` – Projektbeschreibung für XcodeGen (das Xcode-Projekt wird beim Bauen erzeugt)
+- `Sources/NoteStore.swift` – Notizen und Vorlagen speichern, PDF-Export
+- `Sources/NoteEditorView.swift` – PDF-Anzeige (PDFKit) mit Zeichenfläche (PencilKit) je Seite
+- `Sources/ContentView.swift` – Hauptansicht mit oberer Leiste
+- `Sources/NoteListView.swift`, `Sources/SettingsView.swift` – Liste und Einstellungen
+- `Sources/NextcloudUploader.swift` – Upload per WebDAV
+- `.github/workflows/build.yml` – automatischer Build

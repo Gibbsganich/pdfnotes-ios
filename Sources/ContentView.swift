@@ -1,0 +1,272 @@
+import MessageUI
+import SwiftUI
+
+struct ContentView: View {
+    @Environment(AppSettings.self) private var Prefs
+    @Environment(NoteStore.self) private var Store
+    @Environment(\.scenePhase) private var ScenePhase
+    @Environment(\.openURL) private var OpenUrl
+
+    @State private var Current: NoteDocument?
+    @State private var EditorVersion = 0
+    @State private var ShowList = false
+    @State private var ShowSettings = false
+    @State private var Mail: MailPayload?
+    @State private var Share: ShareFile?
+    @State private var IsUploading = false
+    @State private var MessageTitle = ""
+    @State private var MessageText: String?
+
+    private static let LastNoteKey = "LastNoteId"
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TopBar
+            Divider()
+            if let Current {
+                NoteEditorView(Document: Current, FingerDrawing: Prefs.FingerDrawing)
+                    .id("\(Current.Info.Id)-\(EditorVersion)")
+                    .ignoresSafeArea(edges: .bottom)
+            } else {
+                EmptyState
+            }
+        }
+        .sheet(isPresented: $ShowList) {
+            NoteListView(
+                CurrentId: Current?.Info.Id,
+                OnOpen: { Info in Open(Info) },
+                OnDelete: { Info in DeleteNote(Info) }
+            )
+        }
+        .sheet(isPresented: $ShowSettings) {
+            SettingsView(Prefs: Prefs)
+        }
+        .sheet(item: $Mail) { Payload in
+            MailComposeView(Payload: Payload) { Result in
+                Mail = nil
+                if Result == .sent { Current?.MarkSent() }
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(item: $Share) { File in
+            ActivityView(Items: [File.Url])
+                .presentationDetents([.medium, .large])
+        }
+        .alert(MessageTitle, isPresented: Binding(get: { MessageText != nil }, set: { if !$0 { MessageText = nil } })) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(MessageText ?? "")
+        }
+        .onAppear(perform: OpenLastNote)
+        .onChange(of: ScenePhase) { _, Phase in
+            if Phase != .active { Current?.SaveNow() }
+        }
+    }
+
+    // MARK: - Oberfläche
+
+    private var TopBar: some View {
+        HStack(spacing: 6) {
+            BarButton(Title: "Notizen", Symbol: "list.bullet", Action: { Current?.SaveNow(); ShowList = true })
+            NewNoteButton
+
+            Spacer(minLength: 12)
+            VStack(spacing: 1) {
+                Text(Current?.Info.Title ?? "Keine Notiz")
+                    .font(.headline)
+                if let Info = Current?.Info {
+                    Text(Formatting.Display(Info.Created))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 12)
+
+            Group {
+                BarButton(Title: "Stifte", Symbol: "pencil.tip.crop.circle", Action: {
+                    NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
+                })
+                BarButton(Title: "Seite", Symbol: "doc.badge.plus", Action: AddPage)
+                BarButton(Title: "E-Mail", Symbol: "envelope", Action: SendEmail)
+                if IsUploading {
+                    ProgressView()
+                        .frame(width: 96)
+                } else {
+                    BarButton(Title: "Nextcloud", Symbol: "icloud.and.arrow.up", Action: UploadToNextcloud)
+                }
+                BarButton(Title: "Teilen", Symbol: "square.and.arrow.up", Action: ShareNote)
+            }
+            .disabled(Current == nil)
+
+            BarButton(Title: "Einstellungen", Symbol: "gearshape", ShowTitle: false, Action: { ShowSettings = true })
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.bar)
+    }
+
+    @ViewBuilder
+    private var NewNoteButton: some View {
+        if Store.Templates.isEmpty {
+            BarButton(Title: "Neu", Symbol: "plus", Action: { NewNote(Template: nil) })
+        } else {
+            Menu {
+                ForEach(Store.Templates, id: \.self) { Url in
+                    Button(Url.deletingPathExtension().lastPathComponent) { NewNote(Template: Url) }
+                }
+                Divider()
+                Button("Leeres Blatt") { NewNote(Template: nil) }
+            } label: {
+                Label("Neu", systemImage: "plus")
+                    .labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+            }
+        }
+    }
+
+    private var EmptyState: some View {
+        ContentUnavailableView {
+            Label("Keine Notiz geöffnet", systemImage: "doc.richtext")
+        } description: {
+            Text("Lege eine neue Notiz an oder öffne eine gespeicherte aus der Liste.")
+        } actions: {
+            Button("Neue Notiz") { NewNote(Template: Store.Templates.first) }
+                .buttonStyle(.borderedProminent)
+            Button("Notizen anzeigen") { ShowList = true }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGray6))
+    }
+
+    // MARK: - Notizen öffnen, anlegen, löschen
+
+    private func OpenLastNote() {
+        guard Current == nil,
+              let Id = UserDefaults.standard.string(forKey: ContentView.LastNoteKey),
+              let Info = Store.Note(withId: Id) else { return }
+        Open(Info)
+    }
+
+    private func Open(_ Info: NoteInfo) {
+        if Current?.Info.Id == Info.Id { return }
+        Current?.SaveNow()
+        do {
+            let Document = try NoteDocument(Info: Info)
+            Document.OnSaved = { Updated in Store.Update(Updated) }
+            Current = Document
+            UserDefaults.standard.set(Info.Id, forKey: ContentView.LastNoteKey)
+        } catch {
+            ShowMessage("Fehler", error.localizedDescription)
+        }
+    }
+
+    private func NewNote(Template: URL?) {
+        do {
+            let Info = try Store.CreateNote(Template: Template)
+            Open(Info)
+        } catch {
+            ShowMessage("Fehler", error.localizedDescription)
+        }
+    }
+
+    private func DeleteNote(_ Info: NoteInfo) {
+        if Current?.Info.Id == Info.Id {
+            Current?.Discard()
+            Current = nil
+            UserDefaults.standard.removeObject(forKey: ContentView.LastNoteKey)
+        }
+        Store.Delete(Info)
+    }
+
+    private func AddPage() {
+        guard let Current else { return }
+        do {
+            try Current.AddPage()
+            EditorVersion += 1
+        } catch {
+            ShowMessage("Fehler", error.localizedDescription)
+        }
+    }
+
+    // MARK: - Versand
+
+    private func SendEmail() {
+        guard let Current else { return }
+        let Subject = "\(Prefs.EmailSubject.isEmpty ? "Notiz" : Prefs.EmailSubject) – \(Current.Info.Title) \(Formatting.Display(Current.Info.Created))"
+        let Attachment = Current.FlattenedPdfData()
+        if MFMailComposeViewController.canSendMail() {
+            Mail = MailPayload(
+                Recipient: Prefs.EmailAddress,
+                Subject: Subject,
+                Body: Prefs.EmailBody,
+                Attachment: Attachment,
+                FileName: Current.Info.ExportFileName
+            )
+        } else {
+            // Kein Konto in Apple Mail: über das Teilen-Menü an eine andere Mail-App (z. B. Outlook) geben
+            ShareNote()
+        }
+    }
+
+    private func UploadToNextcloud() {
+        guard let Current, !IsUploading else { return }
+        let Content = Current.FlattenedPdfData()
+        let FileName = Current.Info.ExportFileName
+        IsUploading = true
+        Task {
+            defer { IsUploading = false }
+            do {
+                try await NextcloudUploader.Upload(Data: Content, FileName: FileName, ContentType: "application/pdf", Prefs: Prefs)
+                Current.MarkUploaded()
+                ShowMessage("Nextcloud", "Hochgeladen: \(FileName)")
+            } catch {
+                ShowMessage("Upload fehlgeschlagen", error.localizedDescription)
+            }
+        }
+    }
+
+    private func ShareNote() {
+        guard let Current else { return }
+        let Url = FileManager.default.temporaryDirectory.appending(path: Current.Info.ExportFileName)
+        do {
+            try Current.FlattenedPdfData().write(to: Url, options: .atomic)
+            Share = ShareFile(Url: Url)
+        } catch {
+            ShowMessage("Fehler", "Teilen nicht möglich: \(error.localizedDescription)")
+        }
+    }
+
+    private func ShowMessage(_ Title: String, _ Text: String) {
+        MessageTitle = Title
+        MessageText = Text
+    }
+}
+
+/// Schaltfläche der oberen Leiste (Symbol mit Beschriftung).
+struct BarButton: View {
+    let Title: String
+    let Symbol: String
+    var ShowTitle = true
+    let Action: () -> Void
+
+    var body: some View {
+        Button(action: Action) {
+            Group {
+                if ShowTitle {
+                    Label(Title, systemImage: Symbol)
+                        .labelStyle(.titleAndIcon)
+                } else {
+                    Image(systemName: Symbol)
+                        .font(.title3)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Title)
+        .help(Title)
+    }
+}

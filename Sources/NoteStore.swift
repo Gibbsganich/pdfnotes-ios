@@ -1,0 +1,336 @@
+import Foundation
+import Observation
+import PDFKit
+import PencilKit
+import UIKit
+
+/// Angaben zu einer Notiz (gespeichert als Info.json im Ordner der Notiz).
+struct NoteInfo: Codable, Identifiable, Hashable {
+    var Id: String          // Ordnername, z. B. Notiz_2026-12-05_14-30-12
+    var Title: String       // Name der Vorlage, z. B. „Telefonnotiz“
+    var Created: Date
+    var Modified: Date
+    var SentByMail: Date?
+    var Uploaded: Date?
+
+    var id: String { Id }
+
+    /// Dateiname für Versand und Upload, z. B. Telefonnotiz_2026-12-05_14-30-12.pdf
+    var ExportFileName: String {
+        "\(Formatting.SafeFileName(Title))_\(Formatting.Stamp(Created)).pdf"
+    }
+}
+
+/// Dateinamen innerhalb eines Notiz-Ordners.
+enum NoteFiles {
+    static let PdfName = "Document.pdf"
+    static let InfoName = "Info.json"
+
+    static func DrawingName(_ PageIndex: Int) -> String {
+        "Page-\(PageIndex).drawing"
+    }
+}
+
+/// Verwaltet alle Notizen und Vorlagen im Dokumente-Ordner der App.
+///
+/// Aufbau:
+///   Documents/Notes/<Id>/Document.pdf      Kopie der Vorlage (unverändert)
+///   Documents/Notes/<Id>/Page-0.drawing    Handschrift je Seite (bleibt bearbeitbar)
+///   Documents/Notes/<Id>/Info.json         Titel, Datum, Versandstatus
+///   Documents/Templates/*.pdf              hinterlegte Vorlagen
+@MainActor
+@Observable
+final class NoteStore {
+    private(set) var Notes: [NoteInfo] = []
+    private(set) var Templates: [URL] = []
+
+    static let A4Size = CGSize(width: 595.2, height: 841.8)
+
+    static var NotesFolder: URL {
+        let Url = URL.documentsDirectory.appending(path: "Notes", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: Url, withIntermediateDirectories: true)
+        return Url
+    }
+
+    static var TemplatesFolder: URL {
+        let Url = URL.documentsDirectory.appending(path: "Templates", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: Url, withIntermediateDirectories: true)
+        return Url
+    }
+
+    static func Folder(for Id: String) -> URL {
+        NotesFolder.appending(path: Id, directoryHint: .isDirectory)
+    }
+
+    init() {
+        Reload()
+    }
+
+    // MARK: - Notizen
+
+    func Reload() {
+        let Folders = (try? FileManager.default.contentsOfDirectory(at: NoteStore.NotesFolder, includingPropertiesForKeys: nil)) ?? []
+        Notes = Folders.compactMap { Folder in
+            guard let Bytes = try? Data(contentsOf: Folder.appending(path: NoteFiles.InfoName)) else { return nil }
+            return try? NoteStore.MakeDecoder().decode(NoteInfo.self, from: Bytes)
+        }
+        SortNotes()
+        ReloadTemplates()
+    }
+
+    func Note(withId Id: String) -> NoteInfo? {
+        Notes.first { $0.Id == Id }
+    }
+
+    /// Legt eine neue Notiz als Kopie der Vorlage an (ohne Vorlage: leeres A4-Blatt).
+    func CreateNote(Template: URL?) throws -> NoteInfo {
+        let Now = Date()
+        let BaseId = "Notiz_" + Formatting.Stamp(Now)
+        var Id = BaseId
+        var Counter = 1
+        while FileManager.default.fileExists(atPath: NoteStore.Folder(for: Id).path) {
+            Counter += 1
+            Id = "\(BaseId)_\(Counter)"
+        }
+
+        let Folder = NoteStore.Folder(for: Id)
+        try FileManager.default.createDirectory(at: Folder, withIntermediateDirectories: true)
+        let PdfUrl = Folder.appending(path: NoteFiles.PdfName)
+        do {
+            if let Template {
+                try FileManager.default.copyItem(at: Template, to: PdfUrl)
+            } else {
+                try NoteStore.BlankPdfData(Size: NoteStore.A4Size).write(to: PdfUrl)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: Folder)
+            throw AppError.Message("Die Notiz konnte nicht angelegt werden: \(error.localizedDescription)")
+        }
+
+        let Title = Template?.deletingPathExtension().lastPathComponent ?? "Notiz"
+        let Info = NoteInfo(Id: Id, Title: Title, Created: Now, Modified: Now)
+        Update(Info)
+        return Info
+    }
+
+    /// Speichert die Angaben zur Notiz und aktualisiert die Liste.
+    func Update(_ Info: NoteInfo) {
+        let Folder = NoteStore.Folder(for: Info.Id)
+        // Gelöschte Notizen nicht versehentlich wieder anlegen
+        guard FileManager.default.fileExists(atPath: Folder.path) else { return }
+        if let Bytes = try? NoteStore.MakeEncoder().encode(Info) {
+            try? Bytes.write(to: Folder.appending(path: NoteFiles.InfoName), options: .atomic)
+        }
+        if let Index = Notes.firstIndex(where: { $0.Id == Info.Id }) {
+            Notes[Index] = Info
+        } else {
+            Notes.append(Info)
+        }
+        SortNotes()
+    }
+
+    func Delete(_ Info: NoteInfo) {
+        try? FileManager.default.removeItem(at: NoteStore.Folder(for: Info.Id))
+        Notes.removeAll { $0.Id == Info.Id }
+    }
+
+    private func SortNotes() {
+        Notes.sort { $0.Modified > $1.Modified }
+    }
+
+    // MARK: - Vorlagen
+
+    func ReloadTemplates() {
+        let Files = (try? FileManager.default.contentsOfDirectory(at: NoteStore.TemplatesFolder, includingPropertiesForKeys: nil)) ?? []
+        Templates = Files
+            .filter { $0.pathExtension.lowercased() == "pdf" }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+    }
+
+    /// Übernimmt eine PDF-Datei (z. B. aus der Dateien-App) als Vorlage.
+    func ImportTemplate(from Source: URL) throws {
+        let Accessing = Source.startAccessingSecurityScopedResource()
+        defer { if Accessing { Source.stopAccessingSecurityScopedResource() } }
+
+        guard let Pdf = PDFDocument(url: Source), Pdf.pageCount > 0 else {
+            throw AppError.Message("Die Datei ist kein lesbares PDF-Dokument.")
+        }
+        if Pdf.isLocked {
+            throw AppError.Message("Das PDF ist kennwortgeschützt und kann nicht als Vorlage verwendet werden.")
+        }
+        let Name = Formatting.SafeFileName(Source.deletingPathExtension().lastPathComponent) + ".pdf"
+        let Target = NoteStore.TemplatesFolder.appending(path: Name)
+        try? FileManager.default.removeItem(at: Target)
+        try FileManager.default.copyItem(at: Source, to: Target)
+        ReloadTemplates()
+    }
+
+    func DeleteTemplate(_ Url: URL) {
+        try? FileManager.default.removeItem(at: Url)
+        ReloadTemplates()
+    }
+
+    // MARK: - Hilfsfunktionen
+
+    /// Erzeugt ein PDF mit einer leeren Seite.
+    static func BlankPdfData(Size: CGSize) -> Data {
+        let Renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: Size))
+        return Renderer.pdfData { Context in
+            Context.beginPage()
+        }
+    }
+
+    static func MakeEncoder() -> JSONEncoder {
+        let Encoder = JSONEncoder()
+        Encoder.dateEncodingStrategy = .iso8601
+        Encoder.outputFormatting = .prettyPrinted
+        return Encoder
+    }
+
+    static func MakeDecoder() -> JSONDecoder {
+        let Decoder = JSONDecoder()
+        Decoder.dateDecodingStrategy = .iso8601
+        return Decoder
+    }
+}
+
+/// Eine geöffnete Notiz: PDF-Vorlage plus Handschrift je Seite.
+/// Jede Änderung wird nach kurzer Verzögerung automatisch gespeichert.
+@MainActor
+final class NoteDocument {
+    private(set) var Info: NoteInfo
+    let Pdf: PDFDocument
+    let Folder: URL
+
+    /// Handschrift je Seite, in PDF-Koordinaten (Punkte, Ursprung oben links).
+    private(set) var Drawings: [Int: PKDrawing] = [:]
+
+    /// Wird nach jedem Speichern aufgerufen (aktualisiert die Liste).
+    var OnSaved: ((NoteInfo) -> Void)?
+
+    /// Seite, zu der nach dem Neuaufbau der Anzeige gesprungen werden soll.
+    var ScrollTarget: Int?
+
+    private var DirtyPages: Set<Int> = []
+    private var SaveTask: Task<Void, Never>?
+    private var Closed = false
+
+    private var PdfUrl: URL { Folder.appending(path: NoteFiles.PdfName) }
+
+    init(Info: NoteInfo) throws {
+        let NoteFolder = NoteStore.Folder(for: Info.Id)
+        self.Info = Info
+        Folder = NoteFolder
+
+        // Über Data laden, damit die Datei später gefahrlos überschrieben werden kann
+        guard let Bytes = try? Data(contentsOf: NoteFolder.appending(path: NoteFiles.PdfName)),
+              let Document = PDFDocument(data: Bytes) else {
+            throw AppError.Message("Die Notiz „\(Info.Title)“ konnte nicht geöffnet werden.")
+        }
+        Pdf = Document
+
+        var Loaded: [Int: PKDrawing] = [:]
+        for Index in 0..<Document.pageCount {
+            let Url = NoteFolder.appending(path: NoteFiles.DrawingName(Index))
+            if let Bytes = try? Data(contentsOf: Url), let Drawing = try? PKDrawing(data: Bytes) {
+                Loaded[Index] = Drawing
+            }
+        }
+        Drawings = Loaded
+    }
+
+    func PageSize(_ Index: Int) -> CGSize {
+        Pdf.page(at: Index)?.bounds(for: .mediaBox).size ?? NoteStore.A4Size
+    }
+
+    /// Wird vom Editor nach jedem Strich aufgerufen.
+    func DrawingChanged(Page Index: Int, Drawing: PKDrawing) {
+        guard !Closed else { return }
+        Drawings[Index] = Drawing
+        DirtyPages.insert(Index)
+        SaveTask?.cancel()
+        SaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.SaveNow()
+        }
+    }
+
+    /// Schreibt alle ungespeicherten Änderungen sofort.
+    func SaveNow() {
+        SaveTask?.cancel()
+        SaveTask = nil
+        guard !Closed, !DirtyPages.isEmpty else { return }
+        for Index in DirtyPages {
+            let Url = Folder.appending(path: NoteFiles.DrawingName(Index))
+            if let Drawing = Drawings[Index] {
+                try? Drawing.dataRepresentation().write(to: Url, options: .atomic)
+            }
+        }
+        DirtyPages.removeAll()
+        Info.Modified = Date()
+        OnSaved?(Info)
+    }
+
+    /// Beendet die Bearbeitung ohne weiteres Speichern (z. B. nach dem Löschen).
+    func Discard() {
+        SaveTask?.cancel()
+        Closed = true
+    }
+
+    /// Hängt eine leere Seite in der Größe der letzten Seite an.
+    func AddPage() throws {
+        SaveNow()
+        let Size = PageSize(Pdf.pageCount - 1)
+        guard let Blank = PDFDocument(data: NoteStore.BlankPdfData(Size: Size)), let Page = Blank.page(at: 0) else {
+            throw AppError.Message("Die Seite konnte nicht angelegt werden.")
+        }
+        Pdf.insert(Page, at: Pdf.pageCount)
+        guard Pdf.write(to: PdfUrl) else {
+            throw AppError.Message("Die Notiz konnte nicht gespeichert werden.")
+        }
+        ScrollTarget = Pdf.pageCount - 1
+        Info.Modified = Date()
+        OnSaved?(Info)
+    }
+
+    func MarkSent() {
+        Info.SentByMail = Date()
+        OnSaved?(Info)
+    }
+
+    func MarkUploaded() {
+        Info.Uploaded = Date()
+        OnSaved?(Info)
+    }
+
+    /// Erzeugt ein PDF, in dem die Handschrift fest auf die Seiten gezeichnet ist.
+    func FlattenedPdfData() -> Data {
+        SaveNow()
+        let Renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: NoteStore.A4Size))
+        return Renderer.pdfData { Context in
+            for Index in 0..<Pdf.pageCount {
+                guard let Page = Pdf.page(at: Index) else { continue }
+                let PageRect = CGRect(origin: .zero, size: PageSize(Index))
+                Context.beginPage(withBounds: PageRect, pageInfo: [:])
+                let Cg = Context.cgContext
+
+                // PDF-Seite (Ursprung unten links) in den UIKit-Kontext (Ursprung oben links) zeichnen
+                Cg.saveGState()
+                Cg.translateBy(x: 0, y: PageRect.height)
+                Cg.scaleBy(x: 1, y: -1)
+                Page.draw(with: .mediaBox, to: Cg)
+                Cg.restoreGState()
+
+                // Handschrift darüber legen; immer im hellen Modus, damit schwarze Tinte schwarz bleibt
+                if let Drawing = Drawings[Index], !Drawing.strokes.isEmpty {
+                    var Image = UIImage()
+                    UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                        Image = Drawing.image(from: PageRect, scale: 3)
+                    }
+                    Image.draw(in: PageRect)
+                }
+            }
+        }
+    }
+}
