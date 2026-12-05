@@ -54,7 +54,7 @@ struct NoteEditorView: UIViewRepresentable {
     // MARK: - Coordinator
 
     @MainActor
-    final class Coordinator: NSObject, PDFPageOverlayViewProvider, PKCanvasViewDelegate {
+    final class Coordinator: NSObject, @preconcurrency PDFPageOverlayViewProvider, PKCanvasViewDelegate {
         /// Gemeinsame Stiftauswahl für alle Seiten und Notizen (gewählter Stift bleibt erhalten).
         static let ToolPicker: PKToolPicker = {
             let Picker = PKToolPicker()
