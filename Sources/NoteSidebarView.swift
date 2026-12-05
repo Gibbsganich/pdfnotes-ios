@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dauerhafte Notizliste links neben dem PDF – zum schnellen Durchblättern.
+/// Notizliste links neben dem PDF – zum schnellen Durchblättern, mit Filterfeld oben.
 struct NoteSidebarView: View {
     @Environment(NoteStore.self) private var Store
 
@@ -9,14 +9,27 @@ struct NoteSidebarView: View {
     let OnDelete: (NoteInfo) -> Void
 
     @State private var PendingDelete: NoteInfo?
+    @State private var FilterText = ""
+
+    /// Notizen nach Erstellung (neueste oben), gefiltert nach Titel, Akte oder Datum.
+    private var VisibleNotes: [NoteInfo] {
+        let Sorted = Store.Notes.sorted { $0.Created > $1.Created }
+        let Filter = FilterText.trimmingCharacters(in: .whitespaces)
+        guard !Filter.isEmpty else { return Sorted }
+        return Sorted.filter {
+            $0.DisplayTitle.localizedCaseInsensitiveContains(Filter) ||
+                Formatting.Display($0.Created).localizedCaseInsensitiveContains(Filter)
+        }
+    }
 
     private static let Background = Color(white: 0.92)
     private static let SelectedBackground = Color(white: 0.80)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if Store.Notes.isEmpty {
-                Text("Noch keine Notizen.")
+            FilterField
+            if VisibleNotes.isEmpty {
+                Text(Store.Notes.isEmpty ? "Noch keine Notizen." : "Keine passende Notiz.")
                     .font(.callout)
                     .foregroundStyle(Color(white: 0.35))
                     .padding(14)
@@ -25,7 +38,7 @@ struct NoteSidebarView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 2) {
                             // Feste Reihenfolge nach Erstellung, damit die Liste beim Schreiben nicht springt
-                            ForEach(Store.Notes.sorted { $0.Created > $1.Created }) { Note in
+                            ForEach(VisibleNotes) { Note in
                                 Row(Note)
                                     .id(Note.Id)
                             }
@@ -51,6 +64,34 @@ struct NoteSidebarView: View {
         } message: { Note in
             Text("„\(Note.DisplayTitle)“ vom \(Formatting.Display(Note.Created)) wird endgültig gelöscht.")
         }
+    }
+
+    private var FilterField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Color(white: 0.45))
+            TextField("Filtern", text: $FilterText)
+                .foregroundStyle(.black)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.done)
+            if !FilterText.isEmpty {
+                Button {
+                    FilterText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color(white: 0.55))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Filter löschen")
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 7)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
     }
 
     private func Row(_ Note: NoteInfo) -> some View {

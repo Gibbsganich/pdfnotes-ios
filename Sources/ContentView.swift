@@ -9,7 +9,6 @@ struct ContentView: View {
 
     @State private var Current: NoteDocument?
     @State private var EditorVersion = 0
-    @State private var ShowList = false
     @State private var ShowSettings = false
     @State private var ShowCaseFiles = false
     @State private var DragStartWidth: Double?
@@ -49,13 +48,6 @@ struct ContentView: View {
                 Current?.SetCaseFile(Name)
             }
         }
-        .sheet(isPresented: $ShowList) {
-            NoteListView(
-                CurrentId: Current?.Info.Id,
-                OnOpen: { Info in Open(Info) },
-                OnDelete: { Info in DeleteNote(Info) }
-            )
-        }
         .sheet(isPresented: $ShowSettings) {
             SettingsView(Prefs: Prefs)
         }
@@ -88,7 +80,9 @@ struct ContentView: View {
 
     private var TopBar: some View {
         HStack(spacing: 6) {
-            BarButton(Title: "Notizen", Symbol: "list.bullet", Action: { Current?.SaveNow(); ShowList = true })
+            BarButton(Title: "Notizen", Symbol: Prefs.ShowNoteSidebar ? "sidebar.left" : "list.bullet",
+                      IsActive: Prefs.ShowNoteSidebar,
+                      Action: { withAnimation(.easeInOut(duration: 0.2)) { Prefs.ShowNoteSidebar.toggle() } })
             NewNoteButton
             BarButton(Title: "Akte", Symbol: "folder", Action: { ShowCaseFiles = true })
                 .disabled(Current == nil)
@@ -149,19 +143,19 @@ struct ContentView: View {
         }
     }
 
-    /// Trennlinie zwischen Liste und PDF; mit dem Finger seitlich ziehen, um die Breite zu ändern.
+    /// Trennlinie zwischen Notizliste und PDF; mit dem Finger seitlich ziehen, um die Breite zu ändern.
     private var SplitHandle: some View {
         ZStack {
             Rectangle()
-                .fill(Color(white: 0.75))
+                .fill(Color(white: 0.88))
                 .frame(width: 1)
             Capsule()
-                .fill(Color(white: 0.6))
-                .frame(width: 5, height: 44)
+                .fill(Color(white: 0.86))
+                .frame(width: 4, height: 36)
         }
-        .frame(width: 14)
+        .frame(width: 12)
         .frame(maxHeight: .infinity)
-        .background(Color(white: 0.92))
+        .background(Color(white: 0.96))
         .contentShape(Rectangle())
         .ignoresSafeArea(edges: .bottom)
         .gesture(
@@ -180,11 +174,13 @@ struct ContentView: View {
         ContentUnavailableView {
             Label("Keine Notiz geöffnet", systemImage: "doc.richtext")
         } description: {
-            Text("Lege eine neue Notiz an oder öffne eine gespeicherte aus der Liste.")
+            Text("Lege eine neue Notiz an oder öffne eine gespeicherte aus der Notizliste.")
         } actions: {
             Button("Neue Notiz") { NewNote(Template: Store.Templates.first) }
                 .buttonStyle(.borderedProminent)
-            Button("Notizen anzeigen") { ShowList = true }
+            if !Prefs.ShowNoteSidebar {
+                Button("Notizliste anzeigen") { Prefs.ShowNoteSidebar = true }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGray6))
@@ -308,6 +304,7 @@ struct BarButton: View {
     let Title: String
     var ShowTitle = true
     let Symbol: String
+    var IsActive = false
     let Action: () -> Void
 
     var body: some View {
@@ -324,6 +321,8 @@ struct BarButton: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
+            .background(IsActive ? Color.accentColor.opacity(0.15) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }
         .accessibilityLabel(Title)

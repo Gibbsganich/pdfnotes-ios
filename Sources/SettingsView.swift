@@ -32,14 +32,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Liste der Notizen anzeigen", isOn: $Prefs.ShowNoteSidebar)
-                } header: {
-                    Text("Anzeige")
-                } footer: {
-                    Text("Zeigt links neben dem PDF dauerhaft alle Notizen. Ein Tipp auf einen Eintrag zeigt die Notiz rechts an.")
-                }
-
-                Section {
                     Toggle("Mit dem Finger schreiben", isOn: $Prefs.FingerDrawing)
                 } header: {
                     Text("Eingabe")

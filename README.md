@@ -10,7 +10,7 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 
 | Schaltfläche | Funktion |
 |---|---|
-| Notizen | Liste aller gespeicherten Notizen – antippen zum Öffnen, nach links wischen (oder lange drücken) zum Löschen |
+| Notizen | Notizliste links ein- und ausblenden |
 | Neu | neue Notiz anlegen; bei mehreren Vorlagen erscheint eine Auswahl, ohne Vorlage ein leeres A4-Blatt |
 | Akte | Akte zuordnen (z. B. „10000/26 BMW“): aus den zuletzt verwendeten wählen oder neu eingeben. Erscheint hinter dem Titel und im Dateinamen |
 | Stifte | Stiftauswahl (Stift, Marker, Radierer, Farben, Rückgängig) wieder einblenden |
@@ -23,12 +23,13 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 Rechts stehen nur Symbole: Stifte, Seite anfügen, E-Mail, Nextcloud, Teilen, Einstellungen.
 Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und die Startseite angezeigt.
 
-Mit **Einstellungen → Liste der Notizen anzeigen** steht links neben dem PDF dauerhaft eine Liste aller Notizen
-(neueste oben), unterhalb der Button-Leiste. Ein Tipp zeigt die Notiz rechts an – so lassen sich die Notizen schnell durchblättern.
-Die Breite der Liste lässt sich durch Ziehen am grauen Griff zwischen Liste und PDF ändern.
+**Notizliste:** Der Button „Notizen“ blendet links unterhalb der Button-Leiste die Notizliste ein oder aus
+(neueste oben). Ein Tipp zeigt die Notiz rechts an – so lassen sich die Notizen schnell durchblättern.
+Das Feld oben filtert nach Titel, Akte oder Datum. Langes Drücken auf einen Eintrag bietet „Löschen“ an.
+Die Breite der Notizliste lässt sich durch Ziehen an der Trennlinie zwischen Notizliste und PDF ändern.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
-In der Liste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde.
+In der Notizliste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde.
 
 Mit dem Finger wird geblättert und gezoomt, geschrieben wird mit dem Apple Pencil
 (umstellbar in den Einstellungen: „Mit dem Finger schreiben“).
@@ -79,6 +80,7 @@ Mit kostenloser Apple-ID läuft die App 7 Tage; danach erneut mit Sideloadly ins
 - `Sources/NoteStore.swift` – Notizen und Vorlagen speichern, PDF-Export
 - `Sources/NoteEditorView.swift` – PDF-Anzeige (PDFKit) mit Zeichenfläche (PencilKit) je Seite
 - `Sources/ContentView.swift` – Hauptansicht mit oberer Leiste
-- `Sources/NoteListView.swift`, `Sources/SettingsView.swift` – Liste und Einstellungen
+- `Sources/NoteSidebarView.swift` – Notizliste
+- `Sources/CaseFileView.swift`, `Sources/SettingsView.swift` – Akte und Einstellungen
 - `Sources/NextcloudUploader.swift` – Upload per WebDAV
 - `.github/workflows/build.yml` – automatischer Build
