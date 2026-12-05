@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var EditorVersion = 0
     @State private var ShowSettings = false
     @State private var ShowCaseFiles = false
+    @State private var ShowRecognizedText = false
     @State private var DragStartWidth: Double?
     @State private var Mail: MailPayload?
     @State private var Share: ShareFile?
@@ -41,6 +42,11 @@ struct ContentView: View {
                 } else {
                     EmptyState
                 }
+            }
+        }
+        .sheet(isPresented: $ShowRecognizedText) {
+            if let Current {
+                RecognizedTextView(Document: Current)
             }
         }
         .sheet(isPresented: $ShowCaseFiles) {
@@ -101,6 +107,8 @@ struct ContentView: View {
             Spacer(minLength: 12)
 
             Group {
+                BarButton(Title: "Text erkennen", ShowTitle: false, Symbol: "text.viewfinder",
+                          Action: { ShowRecognizedText = true })
                 BarButton(Title: Current?.Info.IsFavorite == true ? "Favorit entfernen" : "Als Favorit markieren", ShowTitle: false,
                           Symbol: Current?.Info.IsFavorite == true ? "star.fill" : "star",
                           Tint: Current?.Info.IsFavorite == true ? .yellow : nil,
