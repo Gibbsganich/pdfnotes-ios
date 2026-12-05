@@ -10,10 +10,12 @@ struct NoteSidebarView: View {
 
     @State private var PendingDelete: NoteInfo?
     @State private var FilterText = ""
+    @AppStorage("SidebarOnlyFavorites") private var OnlyFavorites = false
 
     /// Notizen nach Erstellung (neueste oben), gefiltert nach Titel, Akte oder Datum.
     private var VisibleNotes: [NoteInfo] {
-        let Sorted = Store.Notes.sorted { $0.Created > $1.Created }
+        var Sorted = Store.Notes.sorted { $0.Created > $1.Created }
+        if OnlyFavorites { Sorted = Sorted.filter(\.IsFavorite) }
         let Filter = FilterText.trimmingCharacters(in: .whitespaces)
         guard !Filter.isEmpty else { return Sorted }
         return Sorted.filter {
@@ -29,7 +31,7 @@ struct NoteSidebarView: View {
         VStack(alignment: .leading, spacing: 0) {
             FilterField
             if VisibleNotes.isEmpty {
-                Text(Store.Notes.isEmpty ? "Noch keine Notizen." : "Keine passende Notiz.")
+                Text(Store.Notes.isEmpty ? "Noch keine Notizen." : (OnlyFavorites && FilterText.isEmpty ? "Keine Favoriten." : "Keine passende Notiz."))
                     .font(.callout)
                     .foregroundStyle(Color(white: 0.35))
                     .padding(14)
@@ -89,6 +91,7 @@ struct NoteSidebarView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 7)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
+        .modifier(FavoriteToggleRow(OnlyFavorites: $OnlyFavorites))
         .padding(.horizontal, 8)
         .padding(.top, 8)
         .padding(.bottom, 2)
@@ -130,6 +133,29 @@ struct NoteSidebarView: View {
             } label: {
                 Label("Löschen", systemImage: "trash")
             }
+        }
+    }
+}
+
+/// Setzt rechts neben das Filterfeld einen Stern-Schalter: nur Favoriten anzeigen.
+private struct FavoriteToggleRow: ViewModifier {
+    @Binding var OnlyFavorites: Bool
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 6) {
+            content
+            Button {
+                OnlyFavorites.toggle()
+            } label: {
+                Image(systemName: OnlyFavorites ? "star.fill" : "star")
+                    .font(.title3)
+                    .foregroundStyle(OnlyFavorites ? Color.yellow : Color(white: 0.5))
+                    .frame(width: 32, height: 32)
+                    .background(OnlyFavorites ? Color.white : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(OnlyFavorites ? "Alle Notizen anzeigen" : "Nur Favoriten anzeigen")
         }
     }
 }

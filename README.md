@@ -26,7 +26,7 @@ Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und 
 
 **Notizliste:** Der Button „Notizen“ blendet links unterhalb der Button-Leiste die Notizliste ein oder aus
 (neueste oben). Ein Tipp zeigt die Notiz rechts an – so lassen sich die Notizen schnell durchblättern.
-Das Feld oben filtert nach Titel, Akte oder Datum. Langes Drücken auf einen Eintrag bietet „Löschen“ an.
+Das Feld oben filtert nach Titel, Akte oder Datum; der Stern daneben zeigt nur Favoriten. Langes Drücken auf einen Eintrag bietet „Löschen“ an.
 Die Breite der Notizliste lässt sich durch Ziehen an der Trennlinie zwischen Notizliste und PDF ändern.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
