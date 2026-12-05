@@ -22,9 +22,9 @@ struct NoteInfo: Codable, Identifiable, Hashable {
         return "\(Title) \(CaseFile)"
     }
 
-    /// Dateiname für Versand und Upload, z. B. Telefonnotiz 10000-26 BMW_2026-12-05_14-30-12.pdf
+    /// Dateiname für Versand und Upload, z. B. 2026-12-05-203705 Telefonnotiz 10000-26 BMW.pdf
     var ExportFileName: String {
-        "\(Formatting.SafeFileName(DisplayTitle))_\(Formatting.Stamp(Created)).pdf"
+        "\(Formatting.FileStamp(Created)) \(Formatting.SafeFileName(DisplayTitle)).pdf"
     }
 }
 

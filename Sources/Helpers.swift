@@ -32,6 +32,14 @@ enum Formatting {
         return Formatter.string(from: Value)
     }
 
+    /// Zeitstempel am Anfang von Export-Dateinamen, z. B. 2026-12-05-203705
+    static func FileStamp(_ Value: Date) -> String {
+        let Formatter = DateFormatter()
+        Formatter.locale = Locale(identifier: "en_US_POSIX")
+        Formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        return Formatter.string(from: Value)
+    }
+
     /// Anzeige, z. B. 05.12.2026, 14:30
     static func Display(_ Value: Date) -> String {
         Value.formatted(date: .numeric, time: .shortened)

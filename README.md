@@ -49,7 +49,7 @@ Jede Notiz liegt in einem eigenen Ordner der App:
 - `Info.json` – Titel, Akte, Erstellungs- und Änderungsdatum, Versandstatus
 
 Für Versand, Upload und Teilen wird daraus ein PDF erzeugt, in dem die Handschrift fest auf den Seiten liegt.
-Dateiname: `<Vorlage> <Akte>_<Datum>_<Uhrzeit>.pdf`, z. B. `Telefonnotiz 10000-26 BMW_2026-12-05_14-30-12.pdf`
+Dateiname: `yyyy-MM-dd-HHmmss <Titel> <Akte>.pdf`, z. B. `2026-12-05-203705 Telefonnotiz 10000-26 BMW.pdf`
 (der Schrägstrich ist in Dateinamen nicht erlaubt und wird durch einen Bindestrich ersetzt). Ein erneuter Upload derselben Notiz überschreibt die Datei in der Nextcloud
 (sofern die Freigabe das zulässt).
 
