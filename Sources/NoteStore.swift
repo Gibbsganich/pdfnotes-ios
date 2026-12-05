@@ -13,6 +13,9 @@ struct NoteInfo: Codable, Identifiable, Hashable {
     var SentByMail: Date?
     var Uploaded: Date?
     var CaseFile: String?   // Akte, z. B. „10000/26 BMW“
+    var Favorite: Bool?     // optional, damit ältere Info.json-Dateien lesbar bleiben
+
+    var IsFavorite: Bool { Favorite ?? false }
 
     var id: String { Id }
 
@@ -305,6 +308,11 @@ final class NoteDocument {
     func SetCaseFile(_ Value: String?) {
         Info.CaseFile = Value
         Info.Modified = Date()
+        OnSaved?(Info)
+    }
+
+    func ToggleFavorite() {
+        Info.Favorite = !Info.IsFavorite
         OnSaved?(Info)
     }
 

@@ -101,6 +101,10 @@ struct ContentView: View {
             Spacer(minLength: 12)
 
             Group {
+                BarButton(Title: Current?.Info.IsFavorite == true ? "Favorit entfernen" : "Als Favorit markieren", ShowTitle: false,
+                          Symbol: Current?.Info.IsFavorite == true ? "star.fill" : "star",
+                          Tint: Current?.Info.IsFavorite == true ? .yellow : nil,
+                          Action: { Current?.ToggleFavorite() })
                 BarButton(Title: "Stifte", ShowTitle: false, Symbol: "pencil.tip.crop.circle", Action: {
                     NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
                 })
@@ -147,10 +151,10 @@ struct ContentView: View {
     private var SplitHandle: some View {
         ZStack {
             Rectangle()
-                .fill(Color(white: 0.84))
+                .fill(Color(white: 0.87))
                 .frame(width: 1)
             Capsule()
-                .fill(Color(white: 0.76))
+                .fill(Color(white: 0.83))
                 .frame(width: 5, height: 40)
         }
         .frame(width: 12)
@@ -305,6 +309,7 @@ struct BarButton: View {
     var ShowTitle = true
     let Symbol: String
     var IsActive = false
+    var Tint: Color? = nil
     let Action: () -> Void
 
     var body: some View {
@@ -314,9 +319,16 @@ struct BarButton: View {
                     Label(Title, systemImage: Symbol)
                         .labelStyle(.titleAndIcon)
                 } else {
-                    Image(systemName: Symbol)
-                        .font(.title3)
-                        .frame(minWidth: 28)
+                    if let Tint {
+                        Image(systemName: Symbol)
+                            .font(.title3)
+                            .foregroundStyle(Tint)
+                            .frame(minWidth: 28)
+                    } else {
+                        Image(systemName: Symbol)
+                            .font(.title3)
+                            .frame(minWidth: 28)
+                    }
                 }
             }
             .padding(.horizontal, 8)

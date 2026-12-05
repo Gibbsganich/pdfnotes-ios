@@ -13,6 +13,7 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 | Notizen | Notizliste links ein- und ausblenden |
 | Neu | neue Notiz anlegen; bei mehreren Vorlagen erscheint eine Auswahl, ohne Vorlage ein leeres A4-Blatt |
 | Akte | Akte zuordnen (z. B. „10000/26 BMW“): aus den zuletzt verwendeten wählen oder neu eingeben. Erscheint hinter dem Titel und im Dateinamen |
+| Stern | Notiz als Favorit markieren bzw. Markierung entfernen (Stern erscheint auch in der Notizliste) |
 | Stifte | Stiftauswahl (Stift, Marker, Radierer, Farben, Rückgängig) wieder einblenden |
 | Seite | leere Seite am Ende anfügen |
 | E-Mail | PDF als Anhang an die eingestellte Adresse (ohne Apple-Mail-Konto: Auswahl einer anderen Mail-App) |
@@ -20,7 +21,7 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 | Teilen | PDF über AirDrop, Dateien-App usw. weitergeben |
 | Zahnrad | Einstellungen |
 
-Rechts stehen nur Symbole: Stifte, Seite anfügen, E-Mail, Nextcloud, Teilen, Einstellungen.
+Rechts stehen nur Symbole: Stern, Stifte, Seite anfügen, E-Mail, Nextcloud, Teilen, Einstellungen.
 Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und die Startseite angezeigt.
 
 **Notizliste:** Der Button „Notizen“ blendet links unterhalb der Button-Leiste die Notizliste ein oder aus
@@ -29,7 +30,7 @@ Das Feld oben filtert nach Titel, Akte oder Datum. Langes Drücken auf einen Ein
 Die Breite der Notizliste lässt sich durch Ziehen an der Trennlinie zwischen Notizliste und PDF ändern.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
-In der Notizliste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde.
+In der Notizliste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde und ob sie ein Favorit ist.
 
 Mit dem Finger wird geblättert und gezoomt, geschrieben wird mit dem Apple Pencil
 (umstellbar in den Einstellungen: „Mit dem Finger schreiben“).

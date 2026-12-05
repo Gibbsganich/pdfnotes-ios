@@ -108,6 +108,10 @@ struct NoteSidebarView: View {
                     Text(Formatting.Display(Note.Created))
                     if Note.SentByMail != nil { Image(systemName: "envelope.fill") }
                     if Note.Uploaded != nil { Image(systemName: "icloud.fill") }
+                    if Note.IsFavorite {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(.yellow)
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Color(white: 0.35))
