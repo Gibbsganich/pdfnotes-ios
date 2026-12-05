@@ -147,15 +147,15 @@ struct ContentView: View {
     private var SplitHandle: some View {
         ZStack {
             Rectangle()
-                .fill(Color(white: 0.88))
+                .fill(Color(white: 0.84))
                 .frame(width: 1)
             Capsule()
-                .fill(Color(white: 0.86))
-                .frame(width: 4, height: 36)
+                .fill(Color(white: 0.76))
+                .frame(width: 5, height: 40)
         }
         .frame(width: 12)
         .frame(maxHeight: .infinity)
-        .background(Color(white: 0.96))
+        .background(NoteSidebarView.Background)
         .contentShape(Rectangle())
         .ignoresSafeArea(edges: .bottom)
         .gesture(

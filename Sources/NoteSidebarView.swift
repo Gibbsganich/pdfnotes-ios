@@ -22,7 +22,7 @@ struct NoteSidebarView: View {
         }
     }
 
-    private static let Background = Color(white: 0.92)
+    static let Background = Color(white: 0.92)
     private static let SelectedBackground = Color(white: 0.80)
 
     var body: some View {
