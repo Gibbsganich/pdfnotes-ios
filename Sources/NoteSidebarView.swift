@@ -15,13 +15,6 @@ struct NoteSidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Notizen")
-                .font(.headline)
-                .foregroundStyle(.black)
-                .padding(.horizontal, 14)
-                .padding(.top, 14)
-                .padding(.bottom, 8)
-
             if Store.Notes.isEmpty {
                 Text("Noch keine Notizen.")
                     .font(.callout)
@@ -38,7 +31,7 @@ struct NoteSidebarView: View {
                             }
                         }
                         .padding(.horizontal, 6)
-                        .padding(.bottom, 20)
+                        .padding(.vertical, 8)
                     }
                     .onChange(of: CurrentId) { _, Id in
                         guard let Id else { return }
@@ -48,7 +41,7 @@ struct NoteSidebarView: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(NoteSidebarView.Background.ignoresSafeArea())
+        .background(NoteSidebarView.Background.ignoresSafeArea(edges: .bottom))
         .environment(\.colorScheme, .light)
         .alert("Notiz löschen?",
                isPresented: Binding(get: { PendingDelete != nil }, set: { if !$0 { PendingDelete = nil } }),

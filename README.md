@@ -24,7 +24,8 @@ Rechts stehen nur Symbole: Stifte, Seite anfügen, E-Mail, Nextcloud, Teilen, Ei
 Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und die Startseite angezeigt.
 
 Mit **Einstellungen → Liste der Notizen anzeigen** steht links neben dem PDF dauerhaft eine Liste aller Notizen
-(neueste oben). Ein Tipp zeigt die Notiz rechts an – so lassen sich die Notizen schnell durchblättern.
+(neueste oben), unterhalb der Button-Leiste. Ein Tipp zeigt die Notiz rechts an – so lassen sich die Notizen schnell durchblättern.
+Die Breite der Liste lässt sich durch Ziehen am grauen Griff zwischen Liste und PDF ändern.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
 In der Liste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde.

@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var ShowList = false
     @State private var ShowSettings = false
     @State private var ShowCaseFiles = false
+    @State private var DragStartWidth: Double?
     @State private var Mail: MailPayload?
     @State private var Share: ShareFile?
     @State private var IsUploading = false
@@ -21,20 +22,19 @@ struct ContentView: View {
     private static let LastNoteKey = "LastNoteId"
 
     var body: some View {
-        HStack(spacing: 0) {
-            if Prefs.ShowNoteSidebar {
-                NoteSidebarView(
-                    CurrentId: Current?.Info.Id,
-                    OnOpen: { Info in Open(Info) },
-                    OnDelete: { Info in DeleteNote(Info) }
-                )
-                .frame(width: 270)
-                Divider()
-                    .ignoresSafeArea()
-            }
-            VStack(spacing: 0) {
-                TopBar
-                Divider()
+        VStack(spacing: 0) {
+            TopBar
+            Divider()
+            HStack(spacing: 0) {
+                if Prefs.ShowNoteSidebar {
+                    NoteSidebarView(
+                        CurrentId: Current?.Info.Id,
+                        OnOpen: { Info in Open(Info) },
+                        OnDelete: { Info in DeleteNote(Info) }
+                    )
+                    .frame(width: CGFloat(Prefs.SidebarWidth))
+                    SplitHandle
+                }
                 if let Current {
                     NoteEditorView(Document: Current, FingerDrawing: Prefs.FingerDrawing)
                         .id("\(Current.Info.Id)-\(EditorVersion)")
@@ -147,6 +147,33 @@ struct ContentView: View {
                     .padding(.vertical, 6)
             }
         }
+    }
+
+    /// Trennlinie zwischen Liste und PDF; mit dem Finger seitlich ziehen, um die Breite zu ändern.
+    private var SplitHandle: some View {
+        ZStack {
+            Rectangle()
+                .fill(Color(white: 0.75))
+                .frame(width: 1)
+            Capsule()
+                .fill(Color(white: 0.6))
+                .frame(width: 5, height: 44)
+        }
+        .frame(width: 14)
+        .frame(maxHeight: .infinity)
+        .background(Color(white: 0.92))
+        .contentShape(Rectangle())
+        .ignoresSafeArea(edges: .bottom)
+        .gesture(
+            DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                .onChanged { Value in
+                    let Start = DragStartWidth ?? Prefs.SidebarWidth
+                    if DragStartWidth == nil { DragStartWidth = Start }
+                    Prefs.SidebarWidth = min(max(Start + Value.translation.width, 160), 600)
+                }
+                .onEnded { _ in DragStartWidth = nil }
+        )
+        .accessibilityLabel("Breite der Notizliste ändern")
     }
 
     private var EmptyState: some View {
