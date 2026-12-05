@@ -31,6 +31,9 @@ final class AppSettings {
     var NextcloudUser: String { didSet { Store.set(NextcloudUser, forKey: "NextcloudUser") } }
     var NextcloudPassword: String { didSet { KeychainStore.Save(NextcloudPassword, Key: "NextcloudPassword") } }
     var FingerDrawing: Bool { didSet { Store.set(FingerDrawing, forKey: "FingerDrawing") } }
+    var ShowNoteSidebar: Bool { didSet { Store.set(ShowNoteSidebar, forKey: "ShowNoteSidebar") } }
+    /// Zuletzt verwendete Akten, die neueste zuerst.
+    var RecentCaseFiles: [String] { didSet { Store.set(RecentCaseFiles, forKey: "RecentCaseFiles") } }
 
     init() {
         let Defaults = UserDefaults.standard
@@ -44,5 +47,20 @@ final class AppSettings {
         NextcloudUser = Defaults.string(forKey: "NextcloudUser") ?? ""
         NextcloudPassword = KeychainStore.Load("NextcloudPassword")
         FingerDrawing = Defaults.bool(forKey: "FingerDrawing")
+        ShowNoteSidebar = Defaults.bool(forKey: "ShowNoteSidebar")
+        RecentCaseFiles = Defaults.stringArray(forKey: "RecentCaseFiles") ?? []
+    }
+
+    /// Setzt eine Akte an den Anfang der Liste (neu oder zuletzt verwendet).
+    func UseCaseFile(_ Name: String) {
+        let Trimmed = Name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !Trimmed.isEmpty else { return }
+        var List = RecentCaseFiles.filter { $0.caseInsensitiveCompare(Trimmed) != .orderedSame }
+        List.insert(Trimmed, at: 0)
+        RecentCaseFiles = Array(List.prefix(200))
+    }
+
+    func RemoveCaseFile(_ Name: String) {
+        RecentCaseFiles.removeAll { $0 == Name }
     }
 }

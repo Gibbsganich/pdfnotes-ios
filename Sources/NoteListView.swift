@@ -58,7 +58,7 @@ struct NoteListView: View {
                 Button("Löschen", role: .destructive) { OnDelete(Note) }
                 Button("Abbrechen", role: .cancel) { }
             } message: { Note in
-                Text("„\(Note.Title)“ vom \(Formatting.Display(Note.Created)) wird endgültig gelöscht.")
+                Text("„\(Note.DisplayTitle)“ vom \(Formatting.Display(Note.Created)) wird endgültig gelöscht.")
             }
         }
     }
@@ -76,7 +76,7 @@ private struct NoteRow: View {
                 .frame(width: 32)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(Note.Title)
+                Text(Note.DisplayTitle)
                     .font(.headline)
                     .foregroundStyle(.primary)
                 Text("Erstellt \(Formatting.Display(Note.Created)) · geändert \(Formatting.Display(Note.Modified))")

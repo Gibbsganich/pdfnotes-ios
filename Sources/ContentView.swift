@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var EditorVersion = 0
     @State private var ShowList = false
     @State private var ShowSettings = false
+    @State private var ShowCaseFiles = false
     @State private var Mail: MailPayload?
     @State private var Share: ShareFile?
     @State private var IsUploading = false
@@ -20,15 +21,32 @@ struct ContentView: View {
     private static let LastNoteKey = "LastNoteId"
 
     var body: some View {
-        VStack(spacing: 0) {
-            TopBar
-            Divider()
-            if let Current {
-                NoteEditorView(Document: Current, FingerDrawing: Prefs.FingerDrawing)
-                    .id("\(Current.Info.Id)-\(EditorVersion)")
-                    .ignoresSafeArea(edges: .bottom)
-            } else {
-                EmptyState
+        HStack(spacing: 0) {
+            if Prefs.ShowNoteSidebar {
+                NoteSidebarView(
+                    CurrentId: Current?.Info.Id,
+                    OnOpen: { Info in Open(Info) },
+                    OnDelete: { Info in DeleteNote(Info) }
+                )
+                .frame(width: 270)
+                Divider()
+                    .ignoresSafeArea()
+            }
+            VStack(spacing: 0) {
+                TopBar
+                Divider()
+                if let Current {
+                    NoteEditorView(Document: Current, FingerDrawing: Prefs.FingerDrawing)
+                        .id("\(Current.Info.Id)-\(EditorVersion)")
+                        .ignoresSafeArea(edges: .bottom)
+                } else {
+                    EmptyState
+                }
+            }
+        }
+        .sheet(isPresented: $ShowCaseFiles) {
+            CaseFileView(Prefs: Prefs, Selected: Current?.Info.CaseFile) { Name in
+                Current?.SetCaseFile(Name)
             }
         }
         .sheet(isPresented: $ShowList) {
@@ -44,7 +62,10 @@ struct ContentView: View {
         .sheet(item: $Mail) { Payload in
             MailComposeView(Payload: Payload) { Result in
                 Mail = nil
-                if Result == .sent { Current?.MarkSent() }
+                if Result == .sent {
+                    Current?.MarkSent()
+                    CloseNote()
+                }
             }
             .ignoresSafeArea()
         }
@@ -69,10 +90,12 @@ struct ContentView: View {
         HStack(spacing: 6) {
             BarButton(Title: "Notizen", Symbol: "list.bullet", Action: { Current?.SaveNow(); ShowList = true })
             NewNoteButton
+            BarButton(Title: "Akte", Symbol: "folder", Action: { ShowCaseFiles = true })
+                .disabled(Current == nil)
 
             Spacer(minLength: 12)
             VStack(spacing: 1) {
-                Text(Current?.Info.Title ?? "Keine Notiz")
+                Text(Current?.Info.DisplayTitle ?? "Keine Notiz")
                     .font(.headline)
                 if let Info = Current?.Info {
                     Text(Formatting.Display(Info.Created))
@@ -84,22 +107,22 @@ struct ContentView: View {
             Spacer(minLength: 12)
 
             Group {
-                BarButton(Title: "Stifte", Symbol: "pencil.tip.crop.circle", Action: {
+                BarButton(Title: "Stifte", ShowTitle: false, Symbol: "pencil.tip.crop.circle", Action: {
                     NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
                 })
-                BarButton(Title: "Seite", Symbol: "doc.badge.plus", Action: AddPage)
-                BarButton(Title: "E-Mail", Symbol: "envelope", Action: SendEmail)
+                BarButton(Title: "Seite", ShowTitle: false, Symbol: "doc.badge.plus", Action: AddPage)
+                BarButton(Title: "E-Mail", ShowTitle: false, Symbol: "envelope", Action: SendEmail)
                 if IsUploading {
                     ProgressView()
-                        .frame(width: 96)
+                        .frame(width: 44)
                 } else {
-                    BarButton(Title: "Nextcloud", Symbol: "icloud.and.arrow.up", Action: UploadToNextcloud)
+                    BarButton(Title: "Nextcloud", ShowTitle: false, Symbol: "icloud.and.arrow.up", Action: UploadToNextcloud)
                 }
-                BarButton(Title: "Teilen", Symbol: "square.and.arrow.up", Action: ShareNote)
+                BarButton(Title: "Teilen", ShowTitle: false, Symbol: "square.and.arrow.up", Action: ShareNote)
             }
             .disabled(Current == nil)
 
-            BarButton(Title: "Einstellungen", Symbol: "gearshape", ShowTitle: false, Action: { ShowSettings = true })
+            BarButton(Title: "Einstellungen", ShowTitle: false, Symbol: "gearshape", Action: { ShowSettings = true })
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -180,6 +203,13 @@ struct ContentView: View {
         Store.Delete(Info)
     }
 
+    /// Schließt die Notiz und zeigt die Startseite.
+    private func CloseNote() {
+        Current?.SaveNow()
+        Current = nil
+        UserDefaults.standard.removeObject(forKey: ContentView.LastNoteKey)
+    }
+
     private func AddPage() {
         guard let Current else { return }
         do {
@@ -194,7 +224,7 @@ struct ContentView: View {
 
     private func SendEmail() {
         guard let Current else { return }
-        let Subject = "\(Prefs.EmailSubject.isEmpty ? "Notiz" : Prefs.EmailSubject) – \(Current.Info.Title) \(Formatting.Display(Current.Info.Created))"
+        let Subject = "\(Prefs.EmailSubject.isEmpty ? "Notiz" : Prefs.EmailSubject) – \(Current.Info.DisplayTitle) \(Formatting.Display(Current.Info.Created))"
         let Attachment = Current.FlattenedPdfData()
         if MFMailComposeViewController.canSendMail() {
             Mail = MailPayload(
@@ -211,15 +241,17 @@ struct ContentView: View {
     }
 
     private func UploadToNextcloud() {
-        guard let Current, !IsUploading else { return }
-        let Content = Current.FlattenedPdfData()
-        let FileName = Current.Info.ExportFileName
+        guard let Document = Current, !IsUploading else { return }
+        let Content = Document.FlattenedPdfData()
+        let FileName = Document.Info.ExportFileName
         IsUploading = true
         Task {
             defer { IsUploading = false }
             do {
                 try await NextcloudUploader.Upload(Data: Content, FileName: FileName, ContentType: "application/pdf", Prefs: Prefs)
-                Current.MarkUploaded()
+                Document.MarkUploaded()
+                // Nur schließen, wenn während des Uploads nicht zu einer anderen Notiz gewechselt wurde
+                if Current?.Info.Id == Document.Info.Id { CloseNote() }
                 ShowMessage("Nextcloud", "Hochgeladen: \(FileName)")
             } catch {
                 ShowMessage("Upload fehlgeschlagen", error.localizedDescription)
@@ -247,8 +279,8 @@ struct ContentView: View {
 /// Schaltfläche der oberen Leiste (Symbol mit Beschriftung).
 struct BarButton: View {
     let Title: String
-    let Symbol: String
     var ShowTitle = true
+    let Symbol: String
     let Action: () -> Void
 
     var body: some View {
@@ -260,6 +292,7 @@ struct BarButton: View {
                 } else {
                     Image(systemName: Symbol)
                         .font(.title3)
+                        .frame(minWidth: 28)
                 }
             }
             .padding(.horizontal, 8)

@@ -12,12 +12,19 @@ struct NoteInfo: Codable, Identifiable, Hashable {
     var Modified: Date
     var SentByMail: Date?
     var Uploaded: Date?
+    var CaseFile: String?   // Akte, z. B. „10000/26 BMW“
 
     var id: String { Id }
 
-    /// Dateiname für Versand und Upload, z. B. Telefonnotiz_2026-12-05_14-30-12.pdf
+    /// Titel mit Akte, z. B. „Telefonnotiz 10000/26 BMW“
+    var DisplayTitle: String {
+        guard let CaseFile, !CaseFile.isEmpty else { return Title }
+        return "\(Title) \(CaseFile)"
+    }
+
+    /// Dateiname für Versand und Upload, z. B. Telefonnotiz 10000-26 BMW_2026-12-05_14-30-12.pdf
     var ExportFileName: String {
-        "\(Formatting.SafeFileName(Title))_\(Formatting.Stamp(Created)).pdf"
+        "\(Formatting.SafeFileName(DisplayTitle))_\(Formatting.Stamp(Created)).pdf"
     }
 }
 
@@ -197,23 +204,24 @@ final class NoteStore {
 /// Eine geöffnete Notiz: PDF-Vorlage plus Handschrift je Seite.
 /// Jede Änderung wird nach kurzer Verzögerung automatisch gespeichert.
 @MainActor
+@Observable
 final class NoteDocument {
     private(set) var Info: NoteInfo
-    let Pdf: PDFDocument
-    let Folder: URL
+    @ObservationIgnored let Pdf: PDFDocument
+    @ObservationIgnored let Folder: URL
 
     /// Handschrift je Seite, in PDF-Koordinaten (Punkte, Ursprung oben links).
-    private(set) var Drawings: [Int: PKDrawing] = [:]
+    @ObservationIgnored private(set) var Drawings: [Int: PKDrawing] = [:]
 
     /// Wird nach jedem Speichern aufgerufen (aktualisiert die Liste).
-    var OnSaved: ((NoteInfo) -> Void)?
+    @ObservationIgnored var OnSaved: ((NoteInfo) -> Void)?
 
     /// Seite, zu der nach dem Neuaufbau der Anzeige gesprungen werden soll.
-    var ScrollTarget: Int?
+    @ObservationIgnored var ScrollTarget: Int?
 
-    private var DirtyPages: Set<Int> = []
-    private var SaveTask: Task<Void, Never>?
-    private var Closed = false
+    @ObservationIgnored private var DirtyPages: Set<Int> = []
+    @ObservationIgnored private var SaveTask: Task<Void, Never>?
+    @ObservationIgnored private var Closed = false
 
     private var PdfUrl: URL { Folder.appending(path: NoteFiles.PdfName) }
 
@@ -290,6 +298,12 @@ final class NoteDocument {
             throw AppError.Message("Die Notiz konnte nicht gespeichert werden.")
         }
         ScrollTarget = Pdf.pageCount - 1
+        Info.Modified = Date()
+        OnSaved?(Info)
+    }
+
+    func SetCaseFile(_ Value: String?) {
+        Info.CaseFile = Value
         Info.Modified = Date()
         OnSaved?(Info)
     }

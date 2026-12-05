@@ -12,12 +12,19 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 |---|---|
 | Notizen | Liste aller gespeicherten Notizen – antippen zum Öffnen, nach links wischen (oder lange drücken) zum Löschen |
 | Neu | neue Notiz anlegen; bei mehreren Vorlagen erscheint eine Auswahl, ohne Vorlage ein leeres A4-Blatt |
+| Akte | Akte zuordnen (z. B. „10000/26 BMW“): aus den zuletzt verwendeten wählen oder neu eingeben. Erscheint hinter dem Titel und im Dateinamen |
 | Stifte | Stiftauswahl (Stift, Marker, Radierer, Farben, Rückgängig) wieder einblenden |
 | Seite | leere Seite am Ende anfügen |
 | E-Mail | PDF als Anhang an die eingestellte Adresse (ohne Apple-Mail-Konto: Auswahl einer anderen Mail-App) |
 | Nextcloud | PDF in den eingestellten Nextcloud-Ordner hochladen |
 | Teilen | PDF über AirDrop, Dateien-App usw. weitergeben |
 | Zahnrad | Einstellungen |
+
+Rechts stehen nur Symbole: Stifte, Seite anfügen, E-Mail, Nextcloud, Teilen, Einstellungen.
+Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und die Startseite angezeigt.
+
+Mit **Einstellungen → Liste der Notizen anzeigen** steht links neben dem PDF dauerhaft eine Liste aller Notizen
+(neueste oben). Ein Tipp zeigt die Notiz rechts an – so lassen sich die Notizen schnell durchblättern.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
 In der Liste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde.
@@ -39,10 +46,11 @@ Jede Notiz liegt in einem eigenen Ordner der App:
 
 - `Document.pdf` – unveränderte Kopie der Vorlage
 - `Page-0.drawing`, `Page-1.drawing` … – Handschrift je Seite (bleibt dadurch jederzeit bearbeitbar und radierbar)
-- `Info.json` – Titel, Erstellungs- und Änderungsdatum, Versandstatus
+- `Info.json` – Titel, Akte, Erstellungs- und Änderungsdatum, Versandstatus
 
 Für Versand, Upload und Teilen wird daraus ein PDF erzeugt, in dem die Handschrift fest auf den Seiten liegt.
-Dateiname: `<Vorlage>_<Datum>_<Uhrzeit>.pdf`. Ein erneuter Upload derselben Notiz überschreibt die Datei in der Nextcloud
+Dateiname: `<Vorlage> <Akte>_<Datum>_<Uhrzeit>.pdf`, z. B. `Telefonnotiz 10000-26 BMW_2026-12-05_14-30-12.pdf`
+(der Schrägstrich ist in Dateinamen nicht erlaubt und wird durch einen Bindestrich ersetzt). Ein erneuter Upload derselben Notiz überschreibt die Datei in der Nextcloud
 (sofern die Freigabe das zulässt).
 
 ## App bauen
