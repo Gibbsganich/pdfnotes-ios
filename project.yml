@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+  developmentLanguage: de
 
 targets:
   PdfNotes:
@@ -30,6 +31,9 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Notizen
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations:
+          - de
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
