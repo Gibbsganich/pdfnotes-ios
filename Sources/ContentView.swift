@@ -170,8 +170,6 @@ struct ContentView: View {
                 .padding(.vertical, 6)
         }
     }
-        }
-    }
 
     /// Trennlinie zwischen Notizliste und PDF; mit dem Finger seitlich ziehen, um die Breite zu ändern.
     private var SplitHandle: some View {
