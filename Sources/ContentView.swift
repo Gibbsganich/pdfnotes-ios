@@ -118,16 +118,12 @@ struct ContentView: View {
             Spacer(minLength: 12)
 
             Group {
-                BarButton(Title: "Text erkennen", ShowTitle: false, Symbol: "text.viewfinder",
-                          Action: { ShowRecognizedText = true })
                 BarButton(Title: Current?.Info.IsFavorite == true ? "Favorit entfernen" : "Als Favorit markieren", ShowTitle: false,
                           Symbol: Current?.Info.IsFavorite == true ? "star.fill" : "star",
                           Tint: Current?.Info.IsFavorite == true ? .yellow : nil,
                           Action: { Current?.ToggleFavorite() })
-                BarButton(Title: "Stifte", ShowTitle: false, Symbol: "pencil.tip.crop.circle", Action: {
-                    NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
-                })
                 BarButton(Title: "Seite", ShowTitle: false, Symbol: "doc.badge.plus", Action: AddPage)
+                EditMenu
                 BarButton(Title: "E-Mail", ShowTitle: false, Symbol: "envelope", Action: SendEmail)
                 if IsUploading {
                     ProgressView()
@@ -144,6 +140,31 @@ struct ContentView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.bar)
+    }
+
+    /// Menü mit Bearbeitungsfunktionen (links neben dem E-Mail-Symbol).
+    private var EditMenu: some View {
+        Menu {
+            Button {
+                NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
+            } label: {
+                Label("Stifte anzeigen", systemImage: "pencil.tip.crop.circle")
+            }
+            Button {
+                ShowRecognizedText = true
+            } label: {
+                Label("Text erkennen", systemImage: "text.viewfinder")
+            }
+        } label: {
+            Image(systemName: "pencil.circle")
+                .font(.title3)
+                .frame(minWidth: 28)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Bearbeiten")
+        .help("Bearbeiten")
     }
 
     @ViewBuilder

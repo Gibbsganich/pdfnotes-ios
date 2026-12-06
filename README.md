@@ -13,16 +13,15 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 | Notizen | Notizliste links ein- und ausblenden |
 | Neu | neue Notiz anlegen: aus einer Vorlage, als leeres A4-Blatt oder aus einem Foto der Mediathek |
 | Akte | Akte zuordnen (z. B. „10000/26 BMW“): aus den zuletzt verwendeten wählen oder neu eingeben. Erscheint hinter dem Titel und im Dateinamen |
-| Text erkennen | erkennt die Handschrift der Notiz (auf dem iPad, ohne Internet) und zeigt den Text an – Test der Erkennungsqualität |
 | Stern | Notiz als Favorit markieren bzw. Markierung entfernen (Stern erscheint auch in der Notizliste) |
-| Stifte | Stiftauswahl (Stift, Marker, Radierer, Farben, Rückgängig) wieder einblenden |
 | Seite | leere Seite am Ende anfügen |
+| Bearbeiten (Stift im Kreis) | Menü mit **Stifte anzeigen** (Stiftauswahl mit Stift, Marker, Radierer, Farben, Rückgängig wieder einblenden) und **Text erkennen** (Handschrift auf dem iPad erkennen und anzeigen) |
 | E-Mail | PDF als Anhang an die eingestellte Adresse (ohne Apple-Mail-Konto: Auswahl einer anderen Mail-App) |
 | Nextcloud | PDF in den eingestellten Nextcloud-Ordner hochladen |
 | Teilen | PDF über AirDrop, Dateien-App usw. weitergeben |
 | Zahnrad | Einstellungen |
 
-Rechts stehen nur Symbole: Text erkennen, Stern, Stifte, Seite anfügen, E-Mail, Nextcloud, Teilen, Einstellungen.
+Rechts stehen nur Symbole: Stern, Seite anfügen, Bearbeiten, E-Mail, Nextcloud, Teilen, Einstellungen.
 Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und die Startseite angezeigt.
 
 **Notizliste:** Der Button „Notizen“ blendet links unterhalb der Button-Leiste die Notizliste ein oder aus
