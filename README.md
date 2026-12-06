@@ -11,7 +11,7 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 | Schaltfläche | Funktion |
 |---|---|
 | Notizen | Notizliste links ein- und ausblenden |
-| Neu | neue Notiz anlegen; bei mehreren Vorlagen erscheint eine Auswahl, ohne Vorlage ein leeres A4-Blatt |
+| Neu | neue Notiz anlegen: aus einer Vorlage, als leeres A4-Blatt oder aus einem Foto der Mediathek |
 | Akte | Akte zuordnen (z. B. „10000/26 BMW“): aus den zuletzt verwendeten wählen oder neu eingeben. Erscheint hinter dem Titel und im Dateinamen |
 | Text erkennen | erkennt die Handschrift der Notiz (auf dem iPad, ohne Internet) und zeigt den Text an – Test der Erkennungsqualität |
 | Stern | Notiz als Favorit markieren bzw. Markierung entfernen (Stern erscheint auch in der Notizliste) |
@@ -33,6 +33,11 @@ Die Breite der Notizliste lässt sich durch Ziehen an der Trennlinie zwischen No
 **PDF aus einer anderen App übernehmen:** In Mail, Outlook, Dateien, Safari usw. ein PDF über **Teilen** an
 „Notizen“ senden (ggf. in der App-Zeile nach rechts wischen oder unter „Mehr“ suchen). Das PDF wird als neue Notiz
 angelegt, erscheint in der Notizliste und wird sofort geöffnet. Der Dateiname wird zum Titel.
+
+**Bild übernehmen:** Ebenso lassen sich Bilder (JPEG, PNG, HEIC …) an „Notizen“ teilen. Die App erstellt daraus
+eine A4-Seite – Hochformat bei hochformatigen, Querformat bei querformatigen Bildern –, passt das Bild mit kleinem
+Rand ein und öffnet die neue Notiz. Fotos aus der Fotos-App lassen sich außerdem über **Neu → Foto aus der Mediathek**
+übernehmen.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
 In der Notizliste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde und ob sie ein Favorit ist.

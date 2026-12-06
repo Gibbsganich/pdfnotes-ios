@@ -145,6 +145,73 @@ final class NoteStore {
         return try CreateNote(Template: Source, Title: Title.isEmpty ? "Dokument" : Title)
     }
 
+    /// Legt aus einem geteilten Bild eine neue Notiz an (A4, Hoch- oder Querformat je nach Bild).
+    func ImportImage(from Source: URL) throws -> NoteInfo {
+        let Accessing = Source.startAccessingSecurityScopedResource()
+        defer {
+            if Accessing { Source.stopAccessingSecurityScopedResource() }
+            if Source.pathComponents.contains("Inbox") {
+                try? FileManager.default.removeItem(at: Source)
+            }
+        }
+        guard let Bytes = try? Data(contentsOf: Source), let Image = UIImage(data: Bytes) else {
+            throw AppError.Message("Die Datei „\(Source.lastPathComponent)“ ist kein lesbares Bild.")
+        }
+        let Title = Source.deletingPathExtension().lastPathComponent
+        return try CreateNote(Image: Image, Title: Title.isEmpty ? "Bild" : Title)
+    }
+
+    /// Erstellt aus einem Bild ein A4-PDF und legt es als neue Notiz an.
+    func CreateNote(Image: UIImage, Title: String) throws -> NoteInfo {
+        let TempUrl = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".pdf")
+        defer { try? FileManager.default.removeItem(at: TempUrl) }
+        try NoteStore.ImagePdfData(Image).write(to: TempUrl)
+        return try CreateNote(Template: TempUrl, Title: Title)
+    }
+
+    /// PDF mit einer A4-Seite, in die das Bild mit kleinem Rand eingepasst ist.
+    /// Querformatige Bilder ergeben eine Seite im Querformat.
+    static func ImagePdfData(_ Image: UIImage) -> Data {
+        let Landscape = Image.size.width > Image.size.height
+        let PageSize = Landscape ? CGSize(width: A4Size.height, height: A4Size.width) : A4Size
+        let PageRect = CGRect(origin: .zero, size: PageSize)
+        let Area = PageRect.insetBy(dx: 18, dy: 18)
+
+        let Scale = min(Area.width / max(Image.size.width, 1), Area.height / max(Image.size.height, 1))
+        let DrawSize = CGSize(width: Image.size.width * Scale, height: Image.size.height * Scale)
+        let DrawRect = CGRect(x: Area.midX - DrawSize.width / 2, y: Area.midY - DrawSize.height / 2,
+                              width: DrawSize.width, height: DrawSize.height)
+
+        // Auf etwa 200 dpi verkleinern, damit das PDF nicht unnötig groß wird
+        let Prepared = PrepareImage(Image, MaxPixels: CGSize(width: DrawSize.width * 200 / 72,
+                                                              height: DrawSize.height * 200 / 72))
+        let Renderer = UIGraphicsPDFRenderer(bounds: PageRect)
+        return Renderer.pdfData { Context in
+            Context.beginPage()
+            Prepared.draw(in: DrawRect)
+        }
+    }
+
+    /// Verkleinert das Bild bei Bedarf, richtet es aufrecht aus und speichert es als JPEG.
+    private static func PrepareImage(_ Image: UIImage, MaxPixels: CGSize) -> UIImage {
+        let PixelSize = CGSize(width: Image.size.width * Image.scale, height: Image.size.height * Image.scale)
+        let Factor = min(1, MaxPixels.width / max(PixelSize.width, 1), MaxPixels.height / max(PixelSize.height, 1))
+        let TargetSize = CGSize(width: max(1, (PixelSize.width * Factor).rounded()),
+                                height: max(1, (PixelSize.height * Factor).rounded()))
+        let Format = UIGraphicsImageRendererFormat()
+        Format.scale = 1
+        Format.opaque = true
+        let Rendered = UIGraphicsImageRenderer(size: TargetSize, format: Format).image { Context in
+            UIColor.white.setFill()
+            Context.fill(CGRect(origin: .zero, size: TargetSize))
+            Image.draw(in: CGRect(origin: .zero, size: TargetSize))
+        }
+        if let Jpeg = Rendered.jpegData(compressionQuality: 0.8), let Compressed = UIImage(data: Jpeg) {
+            return Compressed
+        }
+        return Rendered
+    }
+
     /// Speichert die Angaben zur Notiz und aktualisiert die Liste.
     func Update(_ Info: NoteInfo) {
         let Folder = NoteStore.Folder(for: Info.Id)

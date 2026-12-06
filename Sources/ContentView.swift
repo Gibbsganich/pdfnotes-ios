@@ -1,5 +1,7 @@
 import MessageUI
+import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @Environment(AppSettings.self) private var Prefs
@@ -11,6 +13,8 @@ struct ContentView: View {
     @State private var EditorVersion = 0
     @State private var ShowSettings = false
     @State private var ShowCaseFiles = false
+    @State private var ShowPhotoPicker = false
+    @State private var PhotoItem: PhotosPickerItem?
     @State private var ShowRecognizedText = false
     @State private var DragStartWidth: Double?
     @State private var Mail: MailPayload?
@@ -77,7 +81,13 @@ struct ContentView: View {
             Text(MessageText ?? "")
         }
         .onAppear(perform: OpenLastNote)
-        .onOpenURL { Url in ImportSharedPdf(Url) }
+        .onOpenURL { Url in ImportSharedFile(Url) }
+        .photosPicker(isPresented: $ShowPhotoPicker, selection: $PhotoItem, matching: .images)
+        .onChange(of: PhotoItem) { _, Item in
+            guard let Item else { return }
+            PhotoItem = nil
+            ImportPhoto(Item)
+        }
         .onChange(of: ScenePhase) { _, Phase in
             if Phase != .active { Current?.SaveNow() }
         }
@@ -138,21 +148,28 @@ struct ContentView: View {
 
     @ViewBuilder
     private var NewNoteButton: some View {
-        if Store.Templates.isEmpty {
-            BarButton(Title: "Neu", Symbol: "plus", Action: { NewNote(Template: nil) })
-        } else {
-            Menu {
-                ForEach(Store.Templates, id: \.self) { Url in
-                    Button(Url.deletingPathExtension().lastPathComponent) { NewNote(Template: Url) }
-                }
-                Divider()
-                Button("Leeres Blatt") { NewNote(Template: nil) }
-            } label: {
-                Label("Neu", systemImage: "plus")
-                    .labelStyle(.titleAndIcon)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
+        Menu {
+            ForEach(Store.Templates, id: \.self) { Url in
+                Button(Url.deletingPathExtension().lastPathComponent) { NewNote(Template: Url) }
             }
+            if !Store.Templates.isEmpty { Divider() }
+            Button {
+                NewNote(Template: nil)
+            } label: {
+                Label("Leeres Blatt", systemImage: "doc")
+            }
+            Button {
+                ShowPhotoPicker = true
+            } label: {
+                Label("Foto aus der Mediathek …", systemImage: "photo")
+            }
+        } label: {
+            Label("Neu", systemImage: "plus")
+                .labelStyle(.titleAndIcon)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+        }
+    }
         }
     }
 
@@ -230,14 +247,36 @@ struct ContentView: View {
         }
     }
 
-    /// PDF, das über „Teilen“ aus einer anderen App kommt: als neue Notiz anlegen und öffnen.
-    private func ImportSharedPdf(_ Url: URL) {
+    /// PDF oder Bild, das über „Teilen“ aus einer anderen App kommt: als neue Notiz anlegen und öffnen.
+    private func ImportSharedFile(_ Url: URL) {
         guard Url.isFileURL else { return }
+        let Kind = UTType(filenameExtension: Url.pathExtension.lowercased())
         do {
-            let Info = try Store.ImportNote(from: Url)
+            let Info: NoteInfo
+            if let Kind, Kind.conforms(to: .image) {
+                Info = try Store.ImportImage(from: Url)
+            } else {
+                Info = try Store.ImportNote(from: Url)
+            }
             Open(Info)
         } catch {
-            ShowMessage("PDF nicht übernommen", error.localizedDescription)
+            ShowMessage("Datei nicht übernommen", error.localizedDescription)
+        }
+    }
+
+    /// Foto aus der Mediathek als A4-Notiz anlegen.
+    private func ImportPhoto(_ Item: PhotosPickerItem) {
+        Task {
+            do {
+                guard let Bytes = try await Item.loadTransferable(type: Data.self),
+                      let Image = UIImage(data: Bytes) else {
+                    throw AppError.Message("Das Foto konnte nicht geladen werden.")
+                }
+                let Info = try Store.CreateNote(Image: Image, Title: "Foto")
+                Open(Info)
+            } catch {
+                ShowMessage("Foto nicht übernommen", error.localizedDescription)
+            }
         }
     }
 
