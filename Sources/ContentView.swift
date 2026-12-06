@@ -77,6 +77,7 @@ struct ContentView: View {
             Text(MessageText ?? "")
         }
         .onAppear(perform: OpenLastNote)
+        .onOpenURL { Url in ImportSharedPdf(Url) }
         .onChange(of: ScenePhase) { _, Phase in
             if Phase != .active { Current?.SaveNow() }
         }
@@ -226,6 +227,17 @@ struct ContentView: View {
             Open(Info)
         } catch {
             ShowMessage("Fehler", error.localizedDescription)
+        }
+    }
+
+    /// PDF, das über „Teilen“ aus einer anderen App kommt: als neue Notiz anlegen und öffnen.
+    private func ImportSharedPdf(_ Url: URL) {
+        guard Url.isFileURL else { return }
+        do {
+            let Info = try Store.ImportNote(from: Url)
+            Open(Info)
+        } catch {
+            ShowMessage("PDF nicht übernommen", error.localizedDescription)
         }
     }
 

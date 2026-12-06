@@ -30,6 +30,10 @@ Nach dem Versenden per E-Mail oder dem Hochladen wird die Notiz geschlossen und 
 Das Feld oben filtert nach Titel, Akte oder Datum; der Stern daneben zeigt nur Favoriten. Langes Drücken auf einen Eintrag bietet „Löschen“ an.
 Die Breite der Notizliste lässt sich durch Ziehen an der Trennlinie zwischen Notizliste und PDF ändern.
 
+**PDF aus einer anderen App übernehmen:** In Mail, Outlook, Dateien, Safari usw. ein PDF über **Teilen** an
+„Notizen“ senden (ggf. in der App-Zeile nach rechts wischen oder unter „Mehr“ suchen). Das PDF wird als neue Notiz
+angelegt, erscheint in der Notizliste und wird sofort geöffnet. Der Dateiname wird zum Titel.
+
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
 In der Notizliste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde und ob sie ein Favorit ist.
 

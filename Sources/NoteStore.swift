@@ -93,7 +93,7 @@ final class NoteStore {
     }
 
     /// Legt eine neue Notiz als Kopie der Vorlage an (ohne Vorlage: leeres A4-Blatt).
-    func CreateNote(Template: URL?) throws -> NoteInfo {
+    func CreateNote(Template: URL?, Title CustomTitle: String? = nil) throws -> NoteInfo {
         let Now = Date()
         let BaseId = "Notiz_" + Formatting.Stamp(Now)
         var Id = BaseId
@@ -117,10 +117,32 @@ final class NoteStore {
             throw AppError.Message("Die Notiz konnte nicht angelegt werden: \(error.localizedDescription)")
         }
 
-        let Title = Template?.deletingPathExtension().lastPathComponent ?? "Notiz"
+        let Title = CustomTitle ?? Template?.deletingPathExtension().lastPathComponent ?? "Notiz"
         let Info = NoteInfo(Id: Id, Title: Title, Created: Now, Modified: Now)
         Update(Info)
         return Info
+    }
+
+    /// Legt ein aus einer anderen App geteiltes PDF als neue Notiz an.
+    /// Der Dateiname (ohne .pdf) wird zum Titel.
+    func ImportNote(from Source: URL) throws -> NoteInfo {
+        let Accessing = Source.startAccessingSecurityScopedResource()
+        defer {
+            if Accessing { Source.stopAccessingSecurityScopedResource() }
+            // Kopie, die iOS beim Teilen im Ordner „Inbox“ ablegt, wieder entfernen
+            if Source.pathComponents.contains("Inbox") {
+                try? FileManager.default.removeItem(at: Source)
+            }
+        }
+
+        guard let Pdf = PDFDocument(url: Source), Pdf.pageCount > 0 else {
+            throw AppError.Message("Die Datei „\(Source.lastPathComponent)“ ist kein lesbares PDF-Dokument.")
+        }
+        if Pdf.isLocked {
+            throw AppError.Message("Das PDF „\(Source.lastPathComponent)“ ist kennwortgeschützt und kann nicht übernommen werden.")
+        }
+        let Title = Source.deletingPathExtension().lastPathComponent
+        return try CreateNote(Template: Source, Title: Title.isEmpty ? "Dokument" : Title)
     }
 
     /// Speichert die Angaben zur Notiz und aktualisiert die Liste.
@@ -250,8 +272,11 @@ final class NoteDocument {
         Drawings = Loaded
     }
 
+    /// Angezeigte Seitengröße (sichtbarer Bereich, Drehung berücksichtigt – wichtig für geteilte Scans).
     func PageSize(_ Index: Int) -> CGSize {
-        Pdf.page(at: Index)?.bounds(for: .mediaBox).size ?? NoteStore.A4Size
+        guard let Page = Pdf.page(at: Index) else { return NoteStore.A4Size }
+        let Size = Page.bounds(for: .cropBox).size
+        return Page.rotation % 180 == 0 ? Size : CGSize(width: Size.height, height: Size.width)
     }
 
     /// Wird vom Editor nach jedem Strich aufgerufen.
@@ -341,7 +366,7 @@ final class NoteDocument {
                 Cg.saveGState()
                 Cg.translateBy(x: 0, y: PageRect.height)
                 Cg.scaleBy(x: 1, y: -1)
-                Page.draw(with: .mediaBox, to: Cg)
+                Page.draw(with: .cropBox, to: Cg)
                 Cg.restoreGState()
 
                 // Handschrift darüber legen; immer im hellen Modus, damit schwarze Tinte schwarz bleibt
