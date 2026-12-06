@@ -90,3 +90,14 @@ Mit kostenloser Apple-ID läuft die App 7 Tage; danach erneut mit Sideloadly ins
 - `Sources/CaseFileView.swift`, `Sources/SettingsView.swift` – Akte und Einstellungen
 - `Sources/NextcloudUploader.swift` – Upload per WebDAV
 - `.github/workflows/build.yml` – automatischer Build
+
+## Verteilung über TestFlight
+
+Der Workflow **„TestFlight hochladen“** wird nur von Hand gestartet (Actions → TestFlight hochladen → Run workflow).
+Er baut die App, signiert sie über den App-Store-Connect-API-Schlüssel und lädt sie zu App Store Connect hoch.
+Die Build-Nummer ist die Laufnummer des Workflows.
+
+Benötigte Secrets (Settings → Secrets and variables → Actions):
+`APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (Inhalt der .p8-Datei).
+
+TestFlight-Builds laufen nach 90 Tagen ab: spätestens alle zwei bis drei Monate den Workflow erneut starten.
