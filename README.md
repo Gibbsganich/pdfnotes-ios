@@ -47,7 +47,7 @@ Mit dem Finger wird geblättert und gezoomt, geschrieben wird mit dem Apple Penc
 ## Einstellungen
 
 - **Vorlagen:** „PDF-Vorlage hinzufügen“ übernimmt PDF-Dateien aus der Dateien-App. Der Dateiname
-  (z. B. `Telefonnotiz.pdf`) wird zum Titel der Notiz.
+  (z. B. `Telefonnotiz.pdf`) wird zum Titel der Notiz. **Standard-Vorlage:** wird für „Neue Notiz“ auf der Startseite verwendet.
 - **E-Mail:** Empfänger, Betreff-Präfix, Nachrichtentext
 - **Nextcloud:** wie in der App „Diktat“ – öffentlicher Upload-Link (Freigabe „Dateiablage (nur Hochladen)“)
   oder Benutzerkonto mit WebDAV-Ordner-Adresse und App-Passwort
@@ -64,6 +64,17 @@ Für Versand, Upload und Teilen wird daraus ein PDF erzeugt, in dem die Handschr
 Dateiname: `yyyy-MM-dd-HHmmss <Titel> <Akte>.pdf`, z. B. `2026-12-05-203705 Telefonnotiz 10000-26 BMW.pdf`
 (der Schrägstrich ist in Dateinamen nicht erlaubt und wird durch einen Bindestrich ersetzt). Ein erneuter Upload derselben Notiz überschreibt die Datei in der Nextcloud
 (sofern die Freigabe das zulässt).
+
+## Versionen
+
+Die Versionsnummer steht in `project.yml` (`MARKETING_VERSION`) und wird bei jeder Änderung hochgezählt:
+neue Funktionen erhöhen die mittlere Stelle (1.1.0 → 1.2.0), kleine Korrekturen die letzte (1.2.0 → 1.2.1).
+Anzeige in der App: auf der Startseite unten und in den Einstellungen.
+
+| Version | Änderungen |
+|---|---|
+| 1.1.0 | Versionsnummer, größere Schrift in den Menüs „Neu“ und „Bearbeiten“, Standard-Vorlage in den Einstellungen |
+| 1.0.0 | erster Stand (Notizen, Vorlagen, Akte, Notizliste, Favoriten, Versand, Nextcloud, Teilen, Bilder, Texterkennung) |
 
 ## App bauen
 

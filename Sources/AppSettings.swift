@@ -31,6 +31,8 @@ final class AppSettings {
     var NextcloudUser: String { didSet { Store.set(NextcloudUser, forKey: "NextcloudUser") } }
     var NextcloudPassword: String { didSet { KeychainStore.Save(NextcloudPassword, Key: "NextcloudPassword") } }
     var FingerDrawing: Bool { didSet { Store.set(FingerDrawing, forKey: "FingerDrawing") } }
+    /// Dateiname der Standard-Vorlage (leer = leeres Blatt).
+    var DefaultTemplateName: String { didSet { Store.set(DefaultTemplateName, forKey: "DefaultTemplateName") } }
     var ShowNoteSidebar: Bool { didSet { Store.set(ShowNoteSidebar, forKey: "ShowNoteSidebar") } }
     var SidebarWidth: Double { didSet { Store.set(SidebarWidth, forKey: "SidebarWidth") } }
     /// Zuletzt verwendete Akten, die neueste zuerst.
@@ -48,6 +50,7 @@ final class AppSettings {
         NextcloudUser = Defaults.string(forKey: "NextcloudUser") ?? ""
         NextcloudPassword = KeychainStore.Load("NextcloudPassword")
         FingerDrawing = Defaults.bool(forKey: "FingerDrawing")
+        DefaultTemplateName = Defaults.string(forKey: "DefaultTemplateName") ?? ""
         ShowNoteSidebar = Defaults.bool(forKey: "ShowNoteSidebar")
         SidebarWidth = Defaults.object(forKey: "SidebarWidth") as? Double ?? 270
         RecentCaseFiles = Defaults.stringArray(forKey: "RecentCaseFiles") ?? []

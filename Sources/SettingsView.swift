@@ -18,17 +18,26 @@ struct SettingsView: View {
                     }
                     .onDelete { Offsets in
                         let Selected = Offsets.map { Store.Templates[$0] }
-                        for Url in Selected { Store.DeleteTemplate(Url) }
+                        for Url in Selected {
+                            if Url.lastPathComponent == Prefs.DefaultTemplateName { Prefs.DefaultTemplateName = "" }
+                            Store.DeleteTemplate(Url)
+                        }
                     }
                     Button {
                         ShowImporter = true
                     } label: {
                         Label("PDF-Vorlage hinzufügen", systemImage: "plus.circle")
                     }
+                    Picker("Standard-Vorlage", selection: $Prefs.DefaultTemplateName) {
+                        Text("Leeres Blatt").tag("")
+                        ForEach(Store.Templates, id: \.self) { Url in
+                            Text(Url.deletingPathExtension().lastPathComponent).tag(Url.lastPathComponent)
+                        }
+                    }
                 } header: {
                     Text("Vorlagen")
                 } footer: {
-                    Text("Neue Notizen werden als Kopie einer Vorlage angelegt, z. B. eines Formulars für Telefon- oder Besprechungsnotizen. Der Dateiname der Vorlage wird als Titel verwendet. Ohne Vorlage entsteht ein leeres A4-Blatt. Zum Löschen nach links wischen.")
+                    Text("Neue Notizen werden als Kopie einer Vorlage angelegt, z. B. eines Formulars für Telefon- oder Besprechungsnotizen. Der Dateiname der Vorlage wird als Titel verwendet. Ohne Vorlage entsteht ein leeres A4-Blatt. Die Standard-Vorlage wird für „Neue Notiz“ auf der Startseite verwendet. Zum Löschen nach links wischen.")
                 }
 
                 Section {

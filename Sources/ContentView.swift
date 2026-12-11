@@ -144,18 +144,14 @@ struct ContentView: View {
 
     /// Menü mit Bearbeitungsfunktionen (links neben dem E-Mail-Symbol).
     private var EditMenu: some View {
-        Menu {
-            Button {
+        PopoverMenuButton(Items: [
+            .Entry("Stifte anzeigen", Symbol: "pencil.tip.crop.circle") {
                 NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
-            } label: {
-                Label("Stifte anzeigen", systemImage: "pencil.tip.crop.circle")
-            }
-            Button {
+            },
+            .Entry("Text erkennen", Symbol: "text.viewfinder") {
                 ShowRecognizedText = true
-            } label: {
-                Label("Text erkennen", systemImage: "text.viewfinder")
             }
-        } label: {
+        ]) {
             Image(systemName: "pencil.circle")
                 .font(.title3)
                 .frame(minWidth: 28)
@@ -167,28 +163,19 @@ struct ContentView: View {
         .help("Bearbeiten")
     }
 
-    @ViewBuilder
     private var NewNoteButton: some View {
-        Menu {
-            ForEach(Store.Templates, id: \.self) { Url in
-                Button(Url.deletingPathExtension().lastPathComponent) { NewNote(Template: Url) }
-            }
-            if !Store.Templates.isEmpty { Divider() }
-            Button {
-                NewNote(Template: nil)
-            } label: {
-                Label("Leeres Blatt", systemImage: "doc")
-            }
-            Button {
-                ShowPhotoPicker = true
-            } label: {
-                Label("Foto aus der Mediathek …", systemImage: "photo")
-            }
-        } label: {
+        var Items: [PopoverMenuItem] = Store.Templates.map { Url in
+            .Entry(Url.deletingPathExtension().lastPathComponent, Symbol: "doc.text") { NewNote(Template: Url) }
+        }
+        if !Items.isEmpty { Items.append(.Divider) }
+        Items.append(.Entry("Leeres Blatt", Symbol: "doc") { NewNote(Template: nil) })
+        Items.append(.Entry("Foto aus der Mediathek …", Symbol: "photo") { ShowPhotoPicker = true })
+        return PopoverMenuButton(Items: Items) {
             Label("Neu", systemImage: "plus")
                 .labelStyle(.titleAndIcon)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
+                .contentShape(Rectangle())
         }
     }
 
@@ -219,19 +206,30 @@ struct ContentView: View {
         .accessibilityLabel("Breite der Notizliste ändern")
     }
 
+    /// Standard-Vorlage aus den Einstellungen (nil = leeres Blatt oder Vorlage nicht mehr vorhanden).
+    private var DefaultTemplate: URL? {
+        Store.Templates.first { $0.lastPathComponent == Prefs.DefaultTemplateName }
+    }
+
     private var EmptyState: some View {
         ContentUnavailableView {
             Label("Keine Notiz geöffnet", systemImage: "doc.richtext")
         } description: {
             Text("Lege eine neue Notiz an oder öffne eine gespeicherte aus der Notizliste.")
         } actions: {
-            Button("Neue Notiz") { NewNote(Template: Store.Templates.first) }
+            Button("Neue Notiz") { NewNote(Template: DefaultTemplate) }
                 .buttonStyle(.borderedProminent)
             if !Prefs.ShowNoteSidebar {
                 Button("Notizliste anzeigen") { Prefs.ShowNoteSidebar = true }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            Text("Version \(AppInfo.Version)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 12)
+        }
         .background(Color(.systemGray6))
     }
 
@@ -417,5 +415,55 @@ struct BarButton: View {
         }
         .accessibilityLabel(Title)
         .help(Title)
+    }
+}
+
+/// Eintrag eines Popover-Menüs.
+enum PopoverMenuItem {
+    case Entry(String, Symbol: String, Action: () -> Void)
+    case Divider
+}
+
+/// Menü als Popover mit etwas größerer Schrift als die Standardmenüs von iOS.
+struct PopoverMenuButton<LabelContent: View>: View {
+    let Items: [PopoverMenuItem]
+    @ViewBuilder let LabelView: () -> LabelContent
+
+    @State private var IsOpen = false
+
+    var body: some View {
+        Button {
+            IsOpen = true
+        } label: {
+            LabelView()
+        }
+        .popover(isPresented: $IsOpen, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(Items.enumerated()), id: \.offset) { _, Item in
+                    switch Item {
+                    case .Divider:
+                        Divider()
+                            .padding(.vertical, 4)
+                    case .Entry(let Title, let Symbol, let Action):
+                        Button {
+                            IsOpen = false
+                            // Erst nach dem Schließen des Popovers ausführen (z. B. weil danach ein Fenster erscheint)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Action() }
+                        } label: {
+                            Label(Title, systemImage: Symbol)
+                                .font(.title3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 11)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+            .frame(minWidth: 280)
+            .presentationCompactAdaptation(.popover)
+        }
     }
 }

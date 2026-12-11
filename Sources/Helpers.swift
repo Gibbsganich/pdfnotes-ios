@@ -19,7 +19,8 @@ enum AppInfo {
     static var Version: String {
         let Short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let Build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "\(Short) (\(Build))"
+        // Build-Nummer nur anzeigen, wenn sie gesetzt wurde (z. B. bei TestFlight)
+        return Build == "1" ? Short : "\(Short) (\(Build))"
     }
 }
 
