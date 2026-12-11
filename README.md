@@ -15,7 +15,7 @@ Fertige Notizen lassen sich als PDF per E-Mail versenden, in eine Nextcloud hoch
 | Akte | Akte zuordnen (z. B. „10000/26 BMW“): aus den zuletzt verwendeten wählen oder neu eingeben. Erscheint hinter dem Titel und im Dateinamen |
 | Stern | Notiz als Favorit markieren bzw. Markierung entfernen (Stern erscheint auch in der Notizliste) |
 | Seite | leere Seite am Ende anfügen |
-| Bearbeiten (Stift im Kreis) | Menü mit **Stifte anzeigen** (Stiftauswahl mit Stift, Marker, Radierer, Farben, Rückgängig wieder einblenden) und **Text erkennen** (Handschrift auf dem iPad erkennen und anzeigen) |
+| Bearbeiten (Stift im Kreis) | Menü mit **Stifte anzeigen** (Stiftauswahl mit Stift, Marker, Radierer, Farben, Rückgängig wieder einblenden), **Text markieren** (siehe unten) und **Text erkennen** (Handschrift auf dem iPad erkennen und anzeigen) |
 | E-Mail | PDF als Anhang an die eingestellte Adresse (ohne Apple-Mail-Konto: Auswahl einer anderen Mail-App) |
 | Nextcloud | PDF in den eingestellten Nextcloud-Ordner hochladen |
 | Teilen | PDF über AirDrop, Dateien-App usw. weitergeben |
@@ -37,6 +37,12 @@ angelegt, erscheint in der Notizliste und wird sofort geöffnet. Der Dateiname w
 eine A4-Seite – Hochformat bei hochformatigen, Querformat bei querformatigen Bildern –, passt das Bild mit kleinem
 Rand ein und öffnet die neue Notiz. Fotos aus der Fotos-App lassen sich außerdem über **Neu → Foto aus der Mediathek**
 übernehmen.
+
+**Text markieren:** Bearbeiten → **Text markieren** schaltet den Markiermodus ein (gelbe Hinweisleiste oben).
+Mit dem Apple Pencil über Text streichen – der Text wird zeilengenau gelb hinterlegt. Tippen mit dem Pencil auf eine
+Markierung entfernt sie. Mit dem Finger wird weiter geblättert. „Fertig“ beendet den Modus. Funktioniert nur bei PDFs
+mit echtem Text (nicht bei Scans, Fotos oder Handschrift – dort den Marker aus der Stiftauswahl verwenden).
+Die Markierungen sind echte PDF-Hervorhebungen und erscheinen auch im versendeten PDF.
 
 Es ist immer genau eine Notiz geöffnet. Beim Start öffnet die App die zuletzt bearbeitete Notiz.
 In der Notizliste zeigen kleine Symbole, ob eine Notiz bereits per E-Mail versendet oder hochgeladen wurde und ob sie ein Favorit ist.
@@ -73,6 +79,7 @@ Anzeige in der App: auf der Startseite unten und in den Einstellungen.
 
 | Version | Änderungen |
 |---|---|
+| 1.2.0 | Text gelb markieren (Bearbeiten → Text markieren, nur mit dem Apple Pencil) |
 | 1.1.0 | Versionsnummer, größere Schrift in den Menüs „Neu“ und „Bearbeiten“, Standard-Vorlage in den Einstellungen |
 | 1.0.0 | erster Stand (Notizen, Vorlagen, Akte, Notizliste, Favoriten, Versand, Nextcloud, Teilen, Bilder, Texterkennung) |
 

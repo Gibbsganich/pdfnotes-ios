@@ -381,6 +381,15 @@ final class NoteDocument {
         Closed = true
     }
 
+    /// Speichert Textmarkierungen (stehen als Anmerkungen im PDF der Notiz).
+    func AnnotationsChanged() {
+        guard !Closed else { return }
+        if Pdf.write(to: PdfUrl) {
+            Info.Modified = Date()
+            OnSaved?(Info)
+        }
+    }
+
     /// Hängt eine leere Seite in der Größe der letzten Seite an.
     func AddPage() throws {
         SaveNow()

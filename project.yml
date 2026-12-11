@@ -18,7 +18,7 @@ targets:
       base:
         PRODUCT_NAME: PdfNotes
         PRODUCT_BUNDLE_IDENTIFIER: com.gibbsganich.pdfnotes
-        MARKETING_VERSION: 1.1.0
+        MARKETING_VERSION: 1.2.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "2"

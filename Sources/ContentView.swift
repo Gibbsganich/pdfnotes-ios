@@ -13,6 +13,8 @@ struct ContentView: View {
     @State private var EditorVersion = 0
     @State private var ShowSettings = false
     @State private var ShowCaseFiles = false
+    @State private var IsHighlighting = false
+    @State private var HighlightHint: String?
     @State private var ShowPhotoPicker = false
     @State private var PhotoItem: PhotosPickerItem?
     @State private var ShowRecognizedText = false
@@ -40,9 +42,14 @@ struct ContentView: View {
                     SplitHandle
                 }
                 if let Current {
-                    NoteEditorView(Document: Current, FingerDrawing: Prefs.FingerDrawing)
+                    NoteEditorView(Document: Current, FingerDrawing: Prefs.FingerDrawing,
+                                   HighlightMode: IsHighlighting,
+                                   OnHighlightFeedback: { Hint in ShowHighlightHint(Hint) })
                         .id("\(Current.Info.Id)-\(EditorVersion)")
                         .ignoresSafeArea(edges: .bottom)
+                        .overlay(alignment: .top) {
+                            if IsHighlighting { HighlightBanner }
+                        }
                 } else {
                     EmptyState
                 }
@@ -148,15 +155,21 @@ struct ContentView: View {
             .Entry("Stifte anzeigen", Symbol: "pencil.tip.crop.circle") {
                 NotificationCenter.default.post(name: .ShowToolPicker, object: nil)
             },
+            .Entry(IsHighlighting ? "Markieren beenden" : "Text markieren", Symbol: "highlighter") {
+                IsHighlighting.toggle()
+                HighlightHint = nil
+            },
             .Entry("Text erkennen", Symbol: "text.viewfinder") {
                 ShowRecognizedText = true
             }
         ]) {
-            Image(systemName: "pencil.circle")
+            Image(systemName: IsHighlighting ? "highlighter" : "pencil.circle")
                 .font(.title3)
                 .frame(minWidth: 28)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
+                .background(IsHighlighting ? Color.yellow.opacity(0.35) : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Bearbeiten")
@@ -206,6 +219,40 @@ struct ContentView: View {
         .accessibilityLabel("Breite der Notizliste ändern")
     }
 
+    /// Hinweisleiste im Markiermodus.
+    private var HighlightBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "highlighter")
+                .foregroundStyle(.orange)
+            Text(HighlightHint ?? "Markieren: mit dem Pencil über den Text streichen. Tippen auf eine Markierung entfernt sie.")
+                .font(.callout)
+                .foregroundStyle(.black)
+            Spacer(minLength: 8)
+            Button("Fertig") {
+                IsHighlighting = false
+                HighlightHint = nil
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color(red: 1, green: 0.96, blue: 0.75), in: RoundedRectangle(cornerRadius: 10))
+        .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    private func ShowHighlightHint(_ Hint: String?) {
+        HighlightHint = Hint
+        guard let Hint else { return }
+        // Hinweis nach einigen Sekunden wieder ausblenden
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if HighlightHint == Hint { HighlightHint = nil }
+        }
+    }
+
     /// Standard-Vorlage aus den Einstellungen (nil = leeres Blatt oder Vorlage nicht mehr vorhanden).
     private var DefaultTemplate: URL? {
         Store.Templates.first { $0.lastPathComponent == Prefs.DefaultTemplateName }
@@ -245,6 +292,8 @@ struct ContentView: View {
     private func Open(_ Info: NoteInfo) {
         if Current?.Info.Id == Info.Id { return }
         Current?.SaveNow()
+        IsHighlighting = false
+        HighlightHint = nil
         do {
             let Document = try NoteDocument(Info: Info)
             Document.OnSaved = { Updated in Store.Update(Updated) }
@@ -308,6 +357,7 @@ struct ContentView: View {
 
     /// Schließt die Notiz und zeigt die Startseite.
     private func CloseNote() {
+        IsHighlighting = false
         Current?.SaveNow()
         Current = nil
         UserDefaults.standard.removeObject(forKey: ContentView.LastNoteKey)
