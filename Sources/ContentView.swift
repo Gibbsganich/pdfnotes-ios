@@ -377,7 +377,10 @@ struct ContentView: View {
 
     private func SendEmail() {
         guard let Current else { return }
-        let Subject = "\(Prefs.EmailSubject.isEmpty ? "Notiz" : Prefs.EmailSubject) – \(Current.Info.DisplayTitle) \(Formatting.Display(Current.Info.Created))"
+        // Betreff wie in der Diktat-App: [Akte] [Notizart] [Datum], z. B. „10000/26 BMW Telefonnotiz 11.12.26, 08:30“
+        let Kind = Current.Info.Title.isEmpty ? (Prefs.EmailSubject.isEmpty ? "Notiz" : Prefs.EmailSubject) : Current.Info.Title
+        let CaseFile = Current.Info.CaseFile.flatMap { $0.isEmpty ? nil : "\($0) " } ?? ""
+        let Subject = "\(CaseFile)\(Kind) \(Formatting.Display(Current.Info.Created))"
         let Attachment = Current.FlattenedPdfData()
         if MFMailComposeViewController.canSendMail() {
             Mail = MailPayload(
